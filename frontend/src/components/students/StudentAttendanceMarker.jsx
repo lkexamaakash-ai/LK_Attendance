@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
@@ -35,6 +35,8 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
   const [sheetLoading, setSheetLoading] = useState(false);
   const [alreadyMarked, setAlreadyMarked] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [courseSel, setCourseSel] = useState(null); // step 1: the course chosen
+  const [batchSel, setBatchSel] = useState(null); // step 2: the batch chosen
 
   useEffect(() => {
     if (!isSuper) return;
@@ -62,16 +64,38 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
     if (!lecture) loadLectures();
   }, [loadLectures, lecture]);
 
-  // group the day's lectures by batch
-  const byBatch = useMemo(() => {
+  // The day's lectures, grouped step by step: course -> batch -> lectures.
+  const courses = useMemo(() => {
     const groups = new Map();
     for (const l of lectures) {
-      const key = l.batch.id;
-      if (!groups.has(key)) groups.set(key, { batch: l.batch, course: l.course, branch: l.branch, items: [] });
-      groups.get(key).items.push(l);
+      const key = l.course.id;
+      if (!groups.has(key)) groups.set(key, { id: key, course: l.course, branch: l.branch, lectures: [] });
+      groups.get(key).lectures.push(l);
     }
-    return [...groups.values()];
+    return [...groups.values()].sort(
+      (a, b) => (a.branch?.name || "").localeCompare(b.branch?.name || "") || a.course.name.localeCompare(b.course.name),
+    );
   }, [lectures]);
+
+  const course = courses.find((c) => c.id === courseSel) || null;
+
+  const batches = useMemo(() => {
+    if (!course) return [];
+    const groups = new Map();
+    for (const l of course.lectures) {
+      if (!groups.has(l.batch.id)) groups.set(l.batch.id, { id: l.batch.id, batch: l.batch, lectures: [] });
+      groups.get(l.batch.id).lectures.push(l);
+    }
+    return [...groups.values()].sort((a, b) => a.batch.name.localeCompare(b.batch.name));
+  }, [course]);
+
+  const batch = batches.find((b) => b.id === batchSel) || null;
+
+  const markedIn = (list) => list.filter((l) => l.markedCount > 0).length;
+  const resetSteps = () => {
+    setCourseSel(null);
+    setBatchSel(null);
+  };
 
   const openLecture = async (l) => {
     try {
@@ -209,7 +233,11 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
             value={date}
             max={todayISO()}
             min={isFaculty ? todayISO() : undefined}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setDate(e.target.value);
+              resetSteps();
+            }}
             className="mt-1 block rounded-md border border-stone-300 px-3 py-2 text-sm"
           />
         </label>
@@ -218,7 +246,10 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
             Branch
             <select
               value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
+              onChange={(e) => {
+                setBranchId(e.target.value);
+                resetSteps();
+              }}
               className="mt-1 block rounded-md border border-stone-300 px-3 py-2 text-sm"
             >
               <option value="">All branches</option>
@@ -235,20 +266,86 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading...</p>
-      ) : byBatch.length === 0 ? (
+      ) : courses.length === 0 ? (
         <EmptyState message="No lectures on this date" />
       ) : (
-        byBatch.map((g) => (
-          <div key={g.batch.id} className="rounded-lg border border-stone-200">
-            <div className="border-b border-stone-200 bg-stone-50 px-4 py-2">
-              <p className="font-semibold text-maroon-800">{g.batch.name}</p>
-              <p className="text-xs text-slate-500">
-                {g.course.name}
-                {isSuper && g.branch ? ` · ${g.branch.name}` : ""}
-              </p>
-            </div>
-            <ul className="divide-y divide-stone-100">
-              {g.items.map((l) => (
+        <>
+          {/* where you are: Courses > Course > Batch */}
+          <nav className="flex flex-wrap items-center gap-1 text-sm">
+            <button
+              onClick={resetSteps}
+              className={`cursor-pointer ${course ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
+            >
+              Courses
+            </button>
+            {course && (
+              <>
+                <ChevronRight className="size-4 text-slate-400" />
+                <button
+                  onClick={() => setBatchSel(null)}
+                  className={`cursor-pointer ${batch ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
+                >
+                  {course.course.name}
+                </button>
+              </>
+            )}
+            {batch && (
+              <>
+                <ChevronRight className="size-4 text-slate-400" />
+                <span className="font-semibold text-maroon-800">{batch.batch.name}</span>
+              </>
+            )}
+          </nav>
+
+          {!course ? (
+            <>
+              <p className="text-sm text-slate-600">Choose a course</p>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {courses.map((c) => {
+                  const done = markedIn(c.lectures);
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => setCourseSel(c.id)}
+                      className="cursor-pointer rounded-xl border border-stone-200 p-4 text-left transition hover:border-maroon-300 hover:bg-maroon-50/40"
+                    >
+                      <p className="font-semibold text-maroon-800">{c.course.name}</p>
+                      {isSuper && c.branch && <p className="text-xs text-slate-500">{c.branch.name}</p>}
+                      <p className="mt-2 text-xs text-slate-500">
+                        {c.lectures.length} lecture{c.lectures.length === 1 ? "" : "s"} ·{" "}
+                        <span className={done === c.lectures.length ? "font-medium text-green-700" : ""}>{done} marked</span>
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : !batch ? (
+            <>
+              <p className="text-sm text-slate-600">Choose a batch of {course.course.name}</p>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {batches.map((b) => {
+                  const done = markedIn(b.lectures);
+                  const students = Math.max(...b.lectures.map((l) => l.studentCount));
+                  return (
+                    <button
+                      key={b.id}
+                      onClick={() => setBatchSel(b.id)}
+                      className="cursor-pointer rounded-xl border border-stone-200 p-4 text-left transition hover:border-maroon-300 hover:bg-maroon-50/40"
+                    >
+                      <p className="font-semibold text-maroon-800">{b.batch.name}</p>
+                      <p className="mt-2 text-xs text-slate-500">
+                        {b.lectures.length} lecture{b.lectures.length === 1 ? "" : "s"} · {students} students ·{" "}
+                        <span className={done === b.lectures.length ? "font-medium text-green-700" : ""}>{done} marked</span>
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
+              {batch.lectures.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <div>
                     <p className="font-medium text-slate-800">{l.subject?.name}</p>
@@ -267,8 +364,8 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
                 </li>
               ))}
             </ul>
-          </div>
-        ))
+          )}
+        </>
       )}
     </div>
   );
