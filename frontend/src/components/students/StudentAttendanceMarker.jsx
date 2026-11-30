@@ -21,11 +21,9 @@ const timeOf = (iso) =>
 // Used by super admin, branch admin and faculty.
 const StudentAttendanceMarker = ({ role, onBack }) => {
   const isFaculty = role === "FACULTY";
-  const isSuper = role === "SUPER_ADMIN";
+  const isBranchAdmin = role === "BRANCH_ADMIN";
 
   const [date, setDate] = useState(todayISO());
-  const [branchId, setBranchId] = useState("");
-  const [branches, setBranches] = useState([]);
   const [lectures, setLectures] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,47 +33,52 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
   const [sheetLoading, setSheetLoading] = useState(false);
   const [alreadyMarked, setAlreadyMarked] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [courseSel, setCourseSel] = useState(null); // step 1: the course chosen
-  const [batchSel, setBatchSel] = useState(null); // step 2: the batch chosen
-
-  useEffect(() => {
-    if (!isSuper) return;
-    api("get", "branch")
-      .then(({ data }) => setBranches(data.data || []))
-      .catch(() => {});
-  }, [isSuper]);
+  const [branchSel, setBranchSel] = useState(null); // step 1: the branch chosen (faculty and super admin)
+  const [courseSel, setCourseSel] = useState(null); // step 2: the course chosen
+  const [batchSel, setBatchSel] = useState(null); // step 3: the batch chosen
 
   const loadLectures = useCallback(async () => {
     try {
       setLoading(true);
-      const { data } = await api("get", "studentAttendance/lectures", null, {
-        date,
-        branchId: branchId || undefined,
-      });
+      const { data } = await api("get", "studentAttendance/lectures", null, { date });
       setLectures(data.data || []);
     } catch (err) {
       toast.error(errorText(err, "Could not load lectures"));
     } finally {
       setLoading(false);
     }
-  }, [date, branchId]);
+  }, [date]);
 
   useEffect(() => {
     if (!lecture) loadLectures();
   }, [loadLectures, lecture]);
 
-  // The day's lectures, grouped step by step: course -> batch -> lectures.
-  const courses = useMemo(() => {
+  // The day's lectures, grouped step by step: branch -> course -> batch -> lectures.
+  // A branch admin has one branch only, so the branch step is skipped for them.
+  const branches = useMemo(() => {
     const groups = new Map();
     for (const l of lectures) {
+      const key = l.branch?.id ?? 0;
+      if (!groups.has(key)) groups.set(key, { id: key, branch: l.branch, lectures: [] });
+      groups.get(key).lectures.push(l);
+    }
+    return [...groups.values()].sort((a, b) => (a.branch?.name || "").localeCompare(b.branch?.name || ""));
+  }, [lectures]);
+
+  // someone who works in only one branch goes straight to the courses
+  const onlyOneBranch = isBranchAdmin || branches.length <= 1;
+  const branch = onlyOneBranch ? branches[0] || null : branches.find((b) => b.id === branchSel) || null;
+  const branchLectures = branch ? branch.lectures : lectures;
+
+  const courses = useMemo(() => {
+    const groups = new Map();
+    for (const l of branchLectures) {
       const key = l.course.id;
       if (!groups.has(key)) groups.set(key, { id: key, course: l.course, branch: l.branch, lectures: [] });
       groups.get(key).lectures.push(l);
     }
-    return [...groups.values()].sort(
-      (a, b) => (a.branch?.name || "").localeCompare(b.branch?.name || "") || a.course.name.localeCompare(b.course.name),
-    );
-  }, [lectures]);
+    return [...groups.values()].sort((a, b) => a.course.name.localeCompare(b.course.name));
+  }, [branchLectures]);
 
   const course = courses.find((c) => c.id === courseSel) || null;
 
@@ -93,6 +96,7 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
 
   const markedIn = (list) => list.filter((l) => l.markedCount > 0).length;
   const resetSteps = () => {
+    setBranchSel(null);
     setCourseSel(null);
     setBatchSel(null);
   };
@@ -241,26 +245,6 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
             className="mt-1 block rounded-md border border-stone-300 px-3 py-2 text-sm"
           />
         </label>
-        {isSuper && (
-          <label className="text-sm text-slate-600">
-            Branch
-            <select
-              value={branchId}
-              onChange={(e) => {
-                setBranchId(e.target.value);
-                resetSteps();
-              }}
-              className="mt-1 block rounded-md border border-stone-300 px-3 py-2 text-sm"
-            >
-              <option value="">All branches</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
       {isFaculty && <p className="text-xs text-slate-500">Faculty can mark today only. Past dates are edited by the branch admin.</p>}
 
@@ -272,12 +256,35 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
         <>
           {/* where you are: Courses > Course > Batch */}
           <nav className="flex flex-wrap items-center gap-1 text-sm">
-            <button
-              onClick={resetSteps}
-              className={`cursor-pointer ${course ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
-            >
-              Courses
-            </button>
+            {!onlyOneBranch ? (
+              <button
+                onClick={resetSteps}
+                className={`cursor-pointer ${branch ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
+              >
+                Branches
+              </button>
+            ) : (
+              <button
+                onClick={resetSteps}
+                className={`cursor-pointer ${course ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
+              >
+                {branch?.branch?.name && !isBranchAdmin ? `${branch.branch.name} courses` : "Courses"}
+              </button>
+            )}
+            {!onlyOneBranch && branch && (
+              <>
+                <ChevronRight className="size-4 text-slate-400" />
+                <button
+                  onClick={() => {
+                    setCourseSel(null);
+                    setBatchSel(null);
+                  }}
+                  className={`cursor-pointer ${course ? "text-maroon-700 hover:underline" : "font-semibold text-maroon-800"}`}
+                >
+                  {branch.branch?.name}
+                </button>
+              </>
+            )}
             {course && (
               <>
                 <ChevronRight className="size-4 text-slate-400" />
@@ -297,7 +304,31 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
             )}
           </nav>
 
-          {!course ? (
+          {!onlyOneBranch && !branch ? (
+            <>
+              <p className="text-sm text-slate-600">Choose a branch</p>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {branches.map((b) => {
+                  const done = markedIn(b.lectures);
+                  return (
+                    <button
+                      key={b.id}
+                      onClick={() => setBranchSel(b.id)}
+                      className="cursor-pointer rounded-xl border border-stone-200 p-4 text-left transition hover:border-maroon-300 hover:bg-maroon-50/40"
+                    >
+                      <p className="font-semibold text-maroon-800">{b.branch?.name}</p>
+                      <p className="mt-2 text-xs text-slate-500">
+                        {new Set(b.lectures.map((l) => l.course.id)).size} course
+                        {new Set(b.lectures.map((l) => l.course.id)).size === 1 ? "" : "s"} · {b.lectures.length} lecture
+                        {b.lectures.length === 1 ? "" : "s"} ·{" "}
+                        <span className={done === b.lectures.length ? "font-medium text-green-700" : ""}>{done} marked</span>
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : !course ? (
             <>
               <p className="text-sm text-slate-600">Choose a course</p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -310,7 +341,6 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
                       className="cursor-pointer rounded-xl border border-stone-200 p-4 text-left transition hover:border-maroon-300 hover:bg-maroon-50/40"
                     >
                       <p className="font-semibold text-maroon-800">{c.course.name}</p>
-                      {isSuper && c.branch && <p className="text-xs text-slate-500">{c.branch.name}</p>}
                       <p className="mt-2 text-xs text-slate-500">
                         {c.lectures.length} lecture{c.lectures.length === 1 ? "" : "s"} ·{" "}
                         <span className={done === c.lectures.length ? "font-medium text-green-700" : ""}>{done} marked</span>
