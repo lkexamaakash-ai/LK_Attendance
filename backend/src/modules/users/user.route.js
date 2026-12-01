@@ -5,9 +5,9 @@ const { protect } = require("../../middleware/auth.middleware");
 const userController = require("./user.controller");
 const { requireRole } = require("../../middleware/role.middleware");
 
-router.post("/assign-branch", protect, userController.assignToBranch);
+router.post("/assign-branch", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), userController.assignToBranch);
 
-router.post("/assign-branch/bulk", protect, userController.bulkAssignToBranch);
+router.post("/assign-branch/bulk", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), userController.bulkAssignToBranch);
 
 router.get(
   "/allusers",

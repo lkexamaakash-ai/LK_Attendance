@@ -12,9 +12,9 @@ router.get("/",protect, controller.getBatches);
 router.get("/:id",protect, controller.getBatchById);
 
 // PUT
-router.put("/:id",protect, controller.updateBatch);
+router.put("/:id",protect,requireRole("SUPER_ADMIN","BRANCH_ADMIN"), controller.updateBatch);
 
 // DELETE
-router.delete("/:id",protect, controller.deleteBatch);
+router.delete("/:id",protect,requireRole("SUPER_ADMIN","BRANCH_ADMIN"), controller.deleteBatch);
 
 module.exports = router;

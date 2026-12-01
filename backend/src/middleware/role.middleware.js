@@ -9,4 +9,18 @@ const requireRole = (...role) =>{
     }
 }
 
-module.exports = {requireRole};
+// Allowed for the listed roles, or for the user themself when the id in the URL is their own.
+// Example: faculty can read their own salary summary, admins can read anyone's.
+const requireSelfOrRole = (param, ...role) => {
+    return (req, res, next) => {
+        const isSelf = Number(req.params[param]) === Number(req.user.id);
+        if (!isSelf && !role.includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access Denied"
+            })
+        }
+        next();
+    }
+}
+
+module.exports = {requireRole, requireSelfOrRole};

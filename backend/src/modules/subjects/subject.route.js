@@ -21,6 +21,7 @@ router.get(
 router.post(
     "/assign",
     protect,
+    requireRole("SUPER_ADMIN","BRANCH_ADMIN"),
     subjectController.assignSubjectToFaculty
 );
 
@@ -33,6 +34,7 @@ router.get(
 router.delete(
     "/:id",
     protect,
+    requireRole("SUPER_ADMIN","BRANCH_ADMIN"),
     subjectController.remove
 )
 

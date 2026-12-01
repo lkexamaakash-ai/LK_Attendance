@@ -118,7 +118,7 @@ const promoteToBranchAdmin = async (req, res) => {
 
 const AllUser = async (req, res) => {
   try {
-    const user = await getAllUser();
+    const user = await getAllUser(req.user);
 
     return res.json({
       success: true,
@@ -126,7 +126,7 @@ const AllUser = async (req, res) => {
       data: user,
     });
   } catch (err) {
-    res.status(400).json({
+    res.status(err.message === "Access Denied" ? 403 : 400).json({
       message: err.message,
     });
   }

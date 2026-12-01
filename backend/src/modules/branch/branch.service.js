@@ -47,7 +47,7 @@ const getBranchById = async (id) => {
   return await prisma.branch.findUnique({
     where: { id: Number(id) },
     include: {
-      users: true,
+      users: { select: { id: true, name: true, phoneNumber: true, role: true, branchId: true, isActive: true } },
       courses: {
         include: {
           batches: {

@@ -20,15 +20,16 @@ router.get("/lectureatt", protect, lectureController.getLecturesbyId);
 
 router.get("/branch/:batchId", protect, lectureController.getByBranchAndDate);
 
-router.delete("/:id", protect, lectureController.remove);
+router.delete("/:id", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), lectureController.remove);
 
 router.delete(
   "/att/:id",
   protect,
+  requireRole("SUPER_ADMIN", "BRANCH_ADMIN"),
   lectureController.deleteFacultyAttendanceController,
 );
 
-router.put("/:id", protect, lectureController.update);
+router.put("/:id", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), lectureController.update);
 
 router.post(
   "/reset-cycle/:lectureId",

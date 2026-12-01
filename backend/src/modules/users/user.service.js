@@ -58,9 +58,25 @@ const getUsersByBranch = async (branchId, currentUser) => {
   });
 };
 
-const getAllUser = async () => {
+// Super admin: every user. Branch admin: only the users of their own branch. Nobody else.
+const getAllUser = async (tokenUser) => {
+  // role and branch are read fresh from the database, not from the login token
+  const currentUser = tokenUser
+    ? await prisma.user.findUnique({
+        where: { id: Number(tokenUser.id) },
+        select: { role: true, branchId: true, isActive: true },
+      })
+    : null;
+  if (!currentUser || !currentUser.isActive || !["SUPER_ADMIN", "BRANCH_ADMIN"].includes(currentUser.role)) {
+    throw new Error("Access Denied");
+  }
+  const where = { role: { not: "STUDENT" } };
+  if (currentUser.role === "BRANCH_ADMIN") {
+    if (!currentUser.branchId) throw new Error("No branch is assigned to you");
+    where.OR = [{ branchId: currentUser.branchId }, { facultyBranches: { some: { branchId: currentUser.branchId } } }];
+  }
   return await prisma.user.findMany({
-    where: { role: { not: "STUDENT" } },
+    where,
     select: {
       id: true,
       name: true,
@@ -70,7 +86,7 @@ const getAllUser = async () => {
       branchId: true,
       branch: {
         include: {
-          users: true,
+          users: { select: { id: true, name: true, phoneNumber: true, role: true, branchId: true, isActive: true } },
         },
       },
       facultySubjects: {

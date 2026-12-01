@@ -12,7 +12,7 @@ const getAll = async() =>{
         include:{
             branch:{
                 include:{
-                    users:true
+                    users: { select: { id: true, name: true, phoneNumber: true, role: true, branchId: true, isActive: true } }
                 }
             },
             batches:true

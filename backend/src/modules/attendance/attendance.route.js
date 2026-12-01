@@ -1,6 +1,6 @@
 const express = require("express");
 const { protect } = require("../../middleware/auth.middleware");
-const { requireRole } = require("../../middleware/role.middleware");
+const { requireRole, requireSelfOrRole } = require("../../middleware/role.middleware");
 const router = express.Router();
 const attendanceController = require("./attendance.controller");
 
@@ -22,6 +22,7 @@ router.post(
 router.get(
   "/faculty/:facultyId/monthly-summary",
   protect,
+  requireSelfOrRole("facultyId", "SUPER_ADMIN", "BRANCH_ADMIN"),
   attendanceController.facultyMonthlySummaryController
 );
 
@@ -29,6 +30,7 @@ router.get(
 router.post(
   "/faculty/attendance/mark",
   protect,
+  requireRole("SUPER_ADMIN", "BRANCH_ADMIN"),
   attendanceController.markFacultyAttendanceController,
 );
 
@@ -42,6 +44,7 @@ router.patch(
 router.get(
   "/faculty/salary-summary/:facultyId",
   protect,
+  requireSelfOrRole("facultyId", "SUPER_ADMIN", "BRANCH_ADMIN"),
   attendanceController.salaryBasedFacultySummaryController
 );
 

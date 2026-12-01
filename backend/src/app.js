@@ -39,6 +39,25 @@ app.use(
 
 // app.use(cors());
 app.use(express.json({ limit: "300kb" })); // profile photos are sent as a small image string
+
+// Safety net: password hashes and login-lock data are never sent to the browser, whatever a query returns.
+const SECRET_KEYS = new Set(["password", "failedLoginAttempts", "lockedUntil"]);
+const withoutSecrets = (value) => {
+  if (Array.isArray(value)) return value.map(withoutSecrets);
+  if (value && typeof value === "object" && !(value instanceof Date)) {
+    const out = {};
+    for (const [key, v] of Object.entries(value)) {
+      if (!SECRET_KEYS.has(key)) out[key] = withoutSecrets(v);
+    }
+    return out;
+  }
+  return value;
+};
+app.use((req, res, next) => {
+  const send = res.json.bind(res);
+  res.json = (body) => send(withoutSecrets(body));
+  next();
+});
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/auth", authRoute);

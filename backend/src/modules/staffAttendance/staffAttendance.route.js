@@ -3,7 +3,7 @@ const router = express.Router();
 
 const controller = require("./staffAttendance.controller");
 const { protect } = require("../../middleware/auth.middleware");
-const { requireRole } = require("../../middleware/role.middleware");
+const { requireRole, requireSelfOrRole } = require("../../middleware/role.middleware");
 
 router.post(
   "/",
@@ -17,6 +17,7 @@ router.get("/report", protect, controller.monthlyReport);
 router.get(
   "/report/salary-summary/:staffId",
   protect,
+  requireSelfOrRole("staffId", "BRANCH_ADMIN", "SUPER_ADMIN"),
   controller.staffSalarySummaryController,
 );
 
