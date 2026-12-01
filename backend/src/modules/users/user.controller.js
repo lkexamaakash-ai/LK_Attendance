@@ -10,6 +10,8 @@ const {
   updateUser,
   deleteUser,
   userDashboard,
+  getMyProfile,
+  updateMyProfile: updateMyProfileService,
   activateUser,
 } = require("./user.service");
 
@@ -244,7 +246,33 @@ const activate = async(req,res) =>{
   }
 }
 
+const sendProfileError = (res, err) => {
+  if (err.status) return res.status(err.status).json({ success: false, message: err.message });
+  console.error("profile error:", err);
+  return res.status(500).json({ success: false, message: "Something went wrong" });
+};
+
+const myProfile = async (req, res) => {
+  try {
+    const data = await getMyProfile(req.user.id);
+    return res.json({ success: true, data });
+  } catch (err) {
+    return sendProfileError(res, err);
+  }
+};
+
+const updateMyProfile = async (req, res) => {
+  try {
+    const data = await updateMyProfileService(req.user.id, req.body || {});
+    return res.json({ success: true, data });
+  } catch (err) {
+    return sendProfileError(res, err);
+  }
+};
+
 module.exports = {
+  myProfile,
+  updateMyProfile,
   assignToBranch,
   bulkAssignToBranch,
   listUsersByBranch,

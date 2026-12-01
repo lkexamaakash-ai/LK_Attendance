@@ -23,15 +23,21 @@ const AppHeader = ({ title, setOpen }) => {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("user");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUser(parsed.data?.user || parsed.user || parsed);
+    const read = () => {
+      try {
+        const stored = localStorage.getItem("user");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          setUser(parsed.data?.user || parsed.user || parsed);
+        }
+      } catch {
+        setUser(null);
       }
-    } catch {
-      setUser(null);
-    }
+    };
+    read();
+    // the profile page tells the top bar when the name or photo changes
+    window.addEventListener("user-updated", read);
+    return () => window.removeEventListener("user-updated", read);
   }, []);
 
   return (
@@ -59,9 +65,14 @@ const AppHeader = ({ title, setOpen }) => {
               {roleNames[user.role] || user.role}
             </p>
           </div>
-          <div className="flex size-9 items-center justify-center rounded-full bg-maroon-700 text-sm font-semibold text-white ring-2 ring-gold-300">
-            {initialsOf(user.name)}
-          </div>
+          {user.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.photoUrl} alt={user.name} className="size-9 rounded-full object-cover ring-2 ring-gold-300" />
+          ) : (
+            <div className="flex size-9 items-center justify-center rounded-full bg-maroon-700 text-sm font-semibold text-white ring-2 ring-gold-300">
+              {initialsOf(user.name)}
+            </div>
+          )}
         </div>
       )}
     </header>

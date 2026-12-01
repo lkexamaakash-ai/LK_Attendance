@@ -36,6 +36,11 @@ model User {
   branchId               Int?
   createdAt              DateTime                @default(now())
   isActive               Boolean                 @default(true)
+  photoUrl               String?
+  email                  String?
+  address                String?
+  dateOfBirth            DateTime?               @db.Date
+  joiningDate            DateTime?               @db.Date
   mustChangePassword     Boolean                 @default(false)
   failedLoginAttempts    Int                     @default(0)
   lockedUntil            DateTime?

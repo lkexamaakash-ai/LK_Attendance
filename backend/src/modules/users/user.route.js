@@ -34,6 +34,10 @@ router.get(
 
 router.get("/role/dash",protect,userController.userDashboardData)
 
+// my own profile (any role except student); must come before the "/:id" routes
+router.get("/me", protect, userController.myProfile);
+router.patch("/me", protect, userController.updateMyProfile);
+
 router.patch(
   "/:id",
   protect,

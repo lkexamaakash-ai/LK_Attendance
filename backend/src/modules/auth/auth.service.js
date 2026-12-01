@@ -130,6 +130,7 @@ const loginUser = async (phoneNumber, password, loginAs) => {
       branchId: user.branchId,
       branch: user.branch,
       type: user.facultyType,
+      photoUrl: user.photoUrl,
       mustChangePassword: user.mustChangePassword,
     },
   };

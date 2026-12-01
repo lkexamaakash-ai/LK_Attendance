@@ -11,7 +11,7 @@ const page = () => {
     <div className="h-screen w-full overflow-hidden bg-app xl:flex items-center ">
         <Navbar open={open} setOpen={setOpen} />
         <div className="h-full xl:w-[85%]  overflow-hidden ">
-            <Header setOpen={setOpen} title={`Report`} username={`Navneet Shahi`} />
+            <Header setOpen={setOpen} title={`Profile`} username={`Navneet Shahi`} />
             {/* <Attendance /> */}
             <Profile />
         </div>

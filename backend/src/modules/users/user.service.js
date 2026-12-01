@@ -521,7 +521,117 @@ const activateUser = async (id) => {
   });
 };
 
+// ---------- my own profile (every role except student) ----------
+class ProfileError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const profileSelect = {
+  id: true,
+  name: true,
+  phoneNumber: true,
+  role: true,
+  photoUrl: true,
+  email: true,
+  address: true,
+  dateOfBirth: true,
+  joiningDate: true,
+  createdAt: true,
+  isActive: true,
+  facultyType: true,
+  shiftStartTime: true,
+  shiftEndTime: true,
+  branch: { select: { id: true, name: true } },
+  facultyBranches: { select: { branch: { select: { id: true, name: true } } } },
+  facultySubjects: { select: { subject: { select: { id: true, name: true } } } },
+};
+
+const getMyProfile = async (userId) => {
+  const user = await prisma.user.findUnique({ where: { id: Number(userId) }, select: profileSelect });
+  if (!user) throw new ProfileError(404, "User not found");
+  if (user.role === "STUDENT") throw new ProfileError(403, "Students have their own profile page");
+  return user;
+};
+
+const todayDate = () => {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
+};
+
+// "" or null clears the value, undefined leaves it as it is
+const cleanDate = (value, label) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const d = new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`);
+  if (Number.isNaN(d.getTime()) || d.getUTCFullYear() < 1900) throw new ProfileError(400, `${label} is not a valid date`);
+  if (d.getTime() > todayDate().getTime()) throw new ProfileError(400, `${label} cannot be in the future`);
+  return d;
+};
+
+const cleanText = (value, label, max) => {
+  if (value === undefined) return undefined;
+  const t = String(value ?? "").trim();
+  if (t.length > max) throw new ProfileError(400, `${label} is too long`);
+  return t === "" ? null : t;
+};
+
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const updateMyProfile = async (userId, input) => {
+  const me = await getMyProfile(userId);
+  const data = {};
+
+  if (input.name !== undefined) {
+    const name = String(input.name || "").trim();
+    if (!name) throw new ProfileError(400, "Name cannot be empty");
+    if (name.length > 100) throw new ProfileError(400, "Name is too long");
+    data.name = name;
+  }
+
+  if (input.phoneNumber !== undefined) {
+    const phone = String(input.phoneNumber || "").replace(/\s+/g, "");
+    if (!/^\d{10}$/.test(phone)) throw new ProfileError(400, "Phone number must be 10 digits");
+    if (phone !== me.phoneNumber) {
+      const other = await prisma.user.findUnique({ where: { phoneNumber: phone }, select: { id: true } });
+      if (other) throw new ProfileError(409, "This phone number is already registered");
+      data.phoneNumber = phone;
+    }
+  }
+
+  if (input.email !== undefined) {
+    const email = cleanText(input.email, "Email", 120);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ProfileError(400, "Email is not valid");
+    data.email = email;
+  }
+  if (input.address !== undefined) data.address = cleanText(input.address, "Address", 300);
+
+  const dob = cleanDate(input.dateOfBirth, "Date of birth");
+  if (dob !== undefined) data.dateOfBirth = dob;
+  const joined = cleanDate(input.joiningDate, "Date of joining");
+  if (joined !== undefined) data.joiningDate = joined;
+
+  if (input.photoUrl !== undefined) {
+    if (input.photoUrl === null || input.photoUrl === "") {
+      data.photoUrl = null;
+    } else {
+      if (typeof input.photoUrl !== "string" || input.photoUrl.length > 150000 || !PHOTO_RE.test(input.photoUrl)) {
+        throw new ProfileError(400, "Please choose a smaller JPG, PNG or WebP photo");
+      }
+      data.photoUrl = input.photoUrl;
+    }
+  }
+
+  if (Object.keys(data).length === 0) return me;
+  return prisma.user.update({ where: { id: me.id }, data, select: profileSelect });
+};
+
 module.exports = {
+  ProfileError,
+  getMyProfile,
+  updateMyProfile,
   assignUserToBranch,
   bulkAssignUsersToBranch,
   getUsersByBranch,
