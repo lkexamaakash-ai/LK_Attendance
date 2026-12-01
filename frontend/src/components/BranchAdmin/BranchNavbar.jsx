@@ -1,5 +1,5 @@
 "use client";
-import { Users, LayoutDashboard, GraduationCap, Briefcase, Library, BookOpen, Layers, Presentation, CalendarCheck, ChartColumn, History, CircleUser } from "lucide-react";
+import { Users, LayoutDashboard, GraduationCap, Briefcase, Library, BookOpen, Layers, Presentation, CalendarCheck, ChartColumn, CircleUser } from "lucide-react";
 import AppSidebar from "../layout/AppSidebar";
 
 const items = [
@@ -13,7 +13,6 @@ const items = [
   { name: "Lecture Management", link: "/branchadmin/lecturemanage", icon: Presentation },
   { name: "Attendance", link: "/branchadmin/attendance", icon: CalendarCheck },
   { name: "Report", link: "/branchadmin/report", icon: ChartColumn },
-  { name: "Historical Data", link: "/branchadmin/history", icon: History },
   { name: "Profile", link: "/branchadmin/profile", icon: CircleUser },
 ];
 
