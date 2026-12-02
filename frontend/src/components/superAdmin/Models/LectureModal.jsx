@@ -216,7 +216,7 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
       // router.refresh();
       await refetch();
     } catch (err) {
-      toast.error("Error in creating lecture");
+      toast.error(err?.response?.data?.message || "Error in creating lecture");
       setOpen(false);
       // router.refresh();
       await refetch();
@@ -254,7 +254,7 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
       // router.refresh();
       await refetch();
     } catch (err) {
-      toast.error("Error in editing lecture");
+      toast.error(err?.response?.data?.message || "Error in editing lecture");
       setOpen(false);
       // router.refresh();
       await refetch();

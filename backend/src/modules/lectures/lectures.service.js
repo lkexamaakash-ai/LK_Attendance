@@ -13,35 +13,30 @@ const createlectureSchedule = async (
   },
   currentUser,
 ) => {
-  console.log("StartTime", startTime);
-  console.log("EndTime", endTime);
   const startDateTime = new Date(startTime);
   const endDateTime = new Date(endTime);
-
-  console.log("Date set krna", new Date(startTime));
-  console.log("start Date", startDateTime);
 
   if (endDateTime <= startDateTime) {
     throw new Error("End time must be after start time");
   }
 
-  // 🔹 Overlap check (same faculty + same batch + same day)
-  const overlap = await prisma.lectureSchedule.findFirst({
+  // Only an exact copy of an existing schedule is refused (same faculty, subject, batch, dates and times).
+  // A faculty can have several lectures at the same time or on the same day: the schedule is a window of
+  // dates, and the days a lecture really happens are decided when its attendance is marked.
+  const duplicate = await prisma.lectureSchedule.findFirst({
     where: {
       facultyId,
+      subjectId,
       batchId,
       StartDate: new Date(StartDate),
-      OR: [
-        {
-          startTime: { lt: endDateTime },
-          endTime: { gt: startDateTime },
-        },
-      ],
+      EndDate: new Date(EndDate),
+      startTime: startDateTime,
+      endTime: endDateTime,
     },
   });
 
-  if (overlap) {
-    throw new Error("Lecture overlaps with an existing schedule");
+  if (duplicate) {
+    throw new Error("This exact lecture is already scheduled (same faculty, subject, batch, dates and time)");
   }
 
   // 🔹 Faculty–Subject mapping (batch independent)
