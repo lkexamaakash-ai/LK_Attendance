@@ -14,7 +14,7 @@ const todayISO = () => {
 
 const timeOf = (iso) =>
   iso
-    ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" })
+    ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })
     : "";
 
 // Marks student attendance, batch by batch and lecture by lecture.

@@ -24,7 +24,7 @@ const dateInput = (v) => (v ? new Date(v).toISOString().slice(0, 10) : "");
 const showDate = (v) =>
   v ? new Date(v).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "Not set";
 const timeOf = (iso) =>
-  iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" }) : "";
+  iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-maroon-400 focus:ring-2 focus:ring-maroon-100";

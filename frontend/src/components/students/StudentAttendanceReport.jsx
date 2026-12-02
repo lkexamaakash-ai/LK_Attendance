@@ -12,7 +12,7 @@ const isoDaysAgo = (n) => new Date(Date.now() + 5.5 * 60 * 60 * 1000 - n * 86400
 
 const timeOf = (iso) =>
   iso
-    ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" })
+    ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })
     : "";
 
 const tone = (pct) => (pct >= 75 ? "text-green-700" : pct >= 50 ? "text-amber-700" : "text-red-700");
