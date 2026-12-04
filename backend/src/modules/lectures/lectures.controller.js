@@ -7,7 +7,6 @@ const create = async (req, res) => {
       subjectId,
       batchId,
       StartDate,
-      EndDate,
       startTime,
       endTime,
       TotalScheduled,
@@ -18,7 +17,6 @@ const create = async (req, res) => {
       !subjectId ||
       !batchId ||
       !StartDate ||
-      !EndDate ||
       !startTime ||
       !endTime ||
       !TotalScheduled
@@ -34,7 +32,6 @@ const create = async (req, res) => {
         subjectId: Number(subjectId),
         batchId: Number(batchId),
         StartDate,
-        EndDate,
         startTime,
         endTime,
         TotalScheduled,
@@ -163,7 +160,6 @@ const update = async (req, res) => {
       subjectId,
       batchId,
       StartDate,
-      EndDate,
       startTime,
       endTime,
       TotalScheduled,
@@ -175,7 +171,6 @@ const update = async (req, res) => {
       subjectId,
       batchId,
       StartDate,
-      EndDate,
       startTime,
       endTime,
       TotalScheduled,
@@ -215,6 +210,24 @@ const resetLectureCycleController = async (req, res) => {
   }
 };
 
+const completeController = async (req, res) => {
+  try {
+    const data = await lectureService.completeLecture(req.user.id, Number(req.params.id), req.body?.date);
+    res.json({ success: true, message: "Lecture marked as completed", data });
+  } catch (err) {
+    res.status(err.status || 400).json({ success: false, message: err.message });
+  }
+};
+
+const reopenController = async (req, res) => {
+  try {
+    const data = await lectureService.reopenLecture(req.user.id, Number(req.params.id));
+    res.json({ success: true, message: "Lecture reopened", data });
+  } catch (err) {
+    res.status(err.status || 400).json({ success: false, message: err.message });
+  }
+};
+
 const deleteFacultyAttendanceController = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -242,5 +255,7 @@ module.exports = {
   getLecturesbyId,
   getlecture,
   resetLectureCycleController,
+  completeController,
+  reopenController,
   deleteFacultyAttendanceController
 };

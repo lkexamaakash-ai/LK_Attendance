@@ -85,7 +85,8 @@ model LectureSchedule {
   batchId        Int
   TotalScheduled Int?
   StartDate      DateTime            @db.Timestamp(6)
-  EndDate        DateTime            @db.Timestamp(6)
+  EndDate        DateTime?           @db.Timestamp(6)
+  completedAt    DateTime?           @db.Date // set when the lecture is declared completed; no End Date is used any more
   startTime      DateTime            @db.Timestamp(6)
   endTime        DateTime            @db.Timestamp(6)
   createdAt      DateTime            @default(now()) @db.Timestamp(6)

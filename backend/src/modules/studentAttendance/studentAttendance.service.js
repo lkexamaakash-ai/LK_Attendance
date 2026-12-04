@@ -89,7 +89,8 @@ const listLectures = async (userId, query) => {
 
   const where = {
     StartDate: { lte: dayEnd },
-    EndDate: { gte: date },
+    // running until it is declared completed (it still shows on its completion day)
+    OR: [{ completedAt: null }, { completedAt: { gte: date } }],
   };
 
   if (actor.role === "FACULTY") {

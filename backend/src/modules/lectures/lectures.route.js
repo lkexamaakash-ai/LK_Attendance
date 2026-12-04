@@ -29,6 +29,9 @@ router.delete(
   lectureController.deleteFacultyAttendanceController,
 );
 
+router.post("/:id/complete", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), lectureController.completeController);
+router.post("/:id/reopen", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), lectureController.reopenController);
+
 router.put("/:id", protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"), lectureController.update);
 
 router.post(

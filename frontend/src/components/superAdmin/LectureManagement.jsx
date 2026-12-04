@@ -7,11 +7,14 @@ import ActionButton from "./ActionButton";
 import LectureModal from "./Models/LectureModal";
 import axios from "axios";
 import { mainRoute } from "../apiroute";
+import LectureCompletionModal from "../layout/LectureCompletionModal";
 
 const LectureManagement = () => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState("");
   const [reset, setReset] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [completion, setCompletion] = useState(null); // { lecture, mode }
 
   const [lectureData, setLectureData] = useState([]);
 
@@ -37,7 +40,7 @@ const LectureManagement = () => {
 
   const lists = [
     "Start Date",
-    "End Date",
+    "Status",
     "Subject",
     "Faculty",
     "Batch",
@@ -77,7 +80,16 @@ const LectureManagement = () => {
     <>
       {/* <div className="h-full w-full p-4 py-6 flex flex-wrap gap-5 flex-col items-center "> */}
       <div className="h-[91%] bg-white m-2 rounded-xl border border-stone-200 shadow-sm flex flex-col overflow-hidden gap-5 p-4 py-6 flex-wrap ">
-        <div className="w-full flex items-center justify-end">
+        <div className="w-full flex items-center justify-between gap-3">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={showCompleted}
+              onChange={(e) => setShowCompleted(e.target.checked)}
+              className="size-4 accent-maroon-700"
+            />
+            Show completed lectures
+          </label>
           <Button
             variant="secondary"
             className={`bg-maroon-700 text-white hover:bg-maroon-800 cursor-pointer `}
@@ -96,8 +108,10 @@ const LectureManagement = () => {
             ))}
           </ul>
 
-          {lectureData.length > 0 ? (
-            lectureData.map((lecture, index) => {
+          {lectureData.filter((l) => showCompleted || !l.completedAt).length > 0 ? (
+            lectureData
+              .filter((l) => showCompleted || !l.completedAt)
+              .map((lecture, index) => {
               return (
                 <ul
                   key={index}
@@ -105,7 +119,15 @@ const LectureManagement = () => {
                 >
                   {/* <li className="font-semibold">{index + 1}</li> */}
                   <li>{lecture.StartDate.split("T")[0]}</li>
-                  <li>{lecture.EndDate.split("T")[0]}</li>
+                  <li>
+                    {lecture.completedAt ? (
+                      <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-slate-600">
+                        Completed {lecture.completedAt.split("T")[0]}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Running</span>
+                    )}
+                  </li>
                   <li>{lecture.subject.name}</li>
                   <li>{lecture.faculty.name}</li>
                   <li>{lecture.batch.name}</li>
@@ -123,6 +145,8 @@ const LectureManagement = () => {
                       setType={setType}
                       need={true}
                       setReset={setReset}
+                      onComplete={(l) => setCompletion({ lecture: l, mode: "complete" })}
+                      onReopen={(l) => setCompletion({ lecture: l, mode: "reopen" })}
                     />
                   </li>
                 </ul>
@@ -133,6 +157,17 @@ const LectureManagement = () => {
           )}
         </div>
       </div>
+      {completion && (
+        <LectureCompletionModal
+          lecture={completion.lecture}
+          mode={completion.mode}
+          onClose={() => setCompletion(null)}
+          onDone={() => {
+            setCompletion(null);
+            fetchLecture();
+          }}
+        />
+      )}
       <LectureModal
         refetch={fetchLecture}
         open={open}

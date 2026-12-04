@@ -53,7 +53,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
   const [sub, setSub] = useState("");
   const [fac, setFac] = useState("");
   const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
   const [intime, setIntime] = useState("");
   const [outtime, setOuttime] = useState("");
   const [totalLecture, setTotalLecture] = useState(null);
@@ -93,9 +92,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
     }
     if (lec?.StartDate) {
       setStartDate(toDateInput(lec?.StartDate));
-    }
-    if (lec?.EndDate) {
-      setEndDate(toDateInput(lec?.EndDate));
     }
     if (lec?.startTime) {
       setIntime(isoTo24Hour(lec?.startTime));
@@ -197,7 +193,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
           subjectId: sub,
           batchId: bat,
           StartDate: startDate,
-          EndDate: endDate,
           startTime: combineDateTimeToISO(startDate, intime),
           endTime: combineDateTimeToISO(startDate, outtime),
           TotalScheduled: totalLecture,
@@ -236,7 +231,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
           subjectId: sub,
           branchId: Branc,
           StartDate: startDate,
-          EndDate: endDate,
           startTime: combineDateTimeToISO(startDate, intime),
           endTime: combineDateTimeToISO(startDate, outtime),
           TotalScheduled: totalLecture,
@@ -296,7 +290,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
         `${mainRoute}/api/lecture/reset-cycle/${id}`,
         {
           startDate: startDate,
-          endDate: endDate,
           startTime: intime,
           endTime: outtime,
           totalScheduled: totalLecture,
@@ -439,13 +432,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
                       onChange={(e) => setStartDate(e.target.value)}
                     />
                   </div>
-                  <div>
-                    <Label htmlFor={`EndDate`}>End Date</Label>
-                    <Input
-                      type={`date`}
-                      onChange={(e) => setEndDate(e.target.value)}
-                    />
-                  </div>
                 </div>
 
                 <div className="flex gap-2  [&>div]:w-1/2 [&>div]:flex [&>div]:flex-col [&>div]:gap-1 w-full flex-row! justify-around ">
@@ -578,14 +564,6 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
                       type={`date`}
                       onChange={(e) => setStartDate(e.target.value)}
                       value={startDate}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor={`EndDate`}>End Date</Label>
-                    <Input
-                      type={`date`}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      value={endDate}
                     />
                   </div>
                 </div>

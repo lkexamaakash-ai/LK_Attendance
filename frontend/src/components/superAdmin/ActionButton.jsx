@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { KeyRound, Link2, MoreVertical, Pencil, TimerReset, Trash2 } from "lucide-react";
+import { CheckCircle2, KeyRound, Link2, MoreVertical, Pencil, RotateCcw, TimerReset, Trash2 } from "lucide-react";
 
 const itemClass =
   "flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-maroon-50 hover:text-maroon-800";
@@ -16,6 +16,8 @@ const ActionButton = ({
   setReset,
   changepass,
   setChangePass,
+  onComplete,
+  onReopen,
 }) => {
   const [open, setOpen] = useState(false);
   const handleEdit = (user) => {
@@ -86,6 +88,29 @@ const ActionButton = ({
               className={itemClass}
             >
               <TimerReset size={15} /> Reset
+            </button>
+          )}
+
+          {onComplete && !user.completedAt && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onComplete(user);
+              }}
+              className={itemClass}
+            >
+              <CheckCircle2 size={15} /> Complete
+            </button>
+          )}
+          {onReopen && user.completedAt && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onReopen(user);
+              }}
+              className={itemClass}
+            >
+              <RotateCcw size={15} /> Reopen
             </button>
           )}
 

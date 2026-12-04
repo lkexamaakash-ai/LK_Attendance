@@ -39,7 +39,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
   //   subjectId,
   //   branchId,
   //   StartDate,
-  //   EndDate,
   //   startTime,
   //   endTime,
 
@@ -50,7 +49,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
   const [subjectId, setSubjectId] = useState(null);
   // const [branchId,setBranchId] = useState(null)
   const [StartDate, setStartDate] = useState(null);
-  const [EndDate, setEndDate] = useState(null);
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [totalLecture, setTotalLecture] = useState(null);
@@ -71,9 +69,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
     }
     if (lec?.StartDate) {
       setStartDate(toDateInput(lec.StartDate));
-    }
-    if (lec?.EndDate) {
-      setEndDate(toDateInput(lec.EndDate));
     }
     if (lec?.startTime) {
       setStartTime(isoTo24Hour(lec.startTime));
@@ -164,7 +159,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
           subjectId,
           batchId: batchId,
           StartDate,
-          EndDate,
           startTime: combineDateTimeToISO(StartDate, startTime),
           endTime: combineDateTimeToISO(StartDate, endTime),
           TotalScheduled: totalLecture,
@@ -198,7 +192,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
         `${mainRoute}/api/lecture/reset-cycle/${id}`,
         {
           startDate: StartDate,
-          endDate: EndDate,
           startTime: startTime,
           endTime: endTime,
           totalScheduled: totalLecture,
@@ -233,9 +226,8 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
           subjectId,
           batchId: batchId,
           StartDate,
-          EndDate,
           startTime: combineDateTimeToISO(StartDate, startTime),
-          endTime: combineDateTimeToISO(EndDate, endTime),
+          endTime: combineDateTimeToISO(StartDate, endTime),
           TotalScheduled: totalLecture,
         },
         {
@@ -383,13 +375,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
                       onChange={(e) => setStartDate(e.target.value)}
                     />
                   </div>
-                  <div className="">
-                    <Label>End Date:</Label>
-                    <Input
-                      type={"date"}
-                      onChange={(e) => setEndDate(e.target.value)}
-                    />
-                  </div>
                 </div>
 
                 <div className="flex-row! [&>div]:w-1/2 [&>div]:flex [&>div]:flex-col [&>div]:gap-2 ">
@@ -509,14 +494,6 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
                       type={"date"}
                       value={StartDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                    />
-                  </div>
-                  <div className="">
-                    <Label>End Date:</Label>
-                    <Input
-                      type={"date"}
-                      value={EndDate}
-                      onChange={(e) => setEndDate(e.target.value)}
                     />
                   </div>
                 </div>

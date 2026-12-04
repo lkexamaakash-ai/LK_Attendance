@@ -366,9 +366,8 @@ const getFacultyMonthlySummary = async (facultyId, month, year) => {
       StartDate: {
         lte: end,
       },
-      EndDate: {
-        gte: start,
-      },
+      // not completed before this month began
+      OR: [{ completedAt: null }, { completedAt: { gte: start } }],
     },
   });
 
@@ -403,7 +402,7 @@ async function getLecturesForFacultyOnDate(facultyId, date) {
     where: {
       facultyId,
       StartDate: { lte: date },
-      EndDate: { gte: date },
+      OR: [{ completedAt: null }, { completedAt: { gte: date } }],
     },
   });
 }
