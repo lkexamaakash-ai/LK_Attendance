@@ -190,10 +190,8 @@ const saveAttendance = async (userId, body) => {
   if (date.getTime() > today.getTime()) {
     throw new HttpError(400, "Attendance cannot be marked for a future date");
   }
-  // Faculty can only mark today. Branch admin and super admin can mark or edit any past date.
-  if (actor.role === "FACULTY" && date.getTime() !== today.getTime()) {
-    throw new HttpError(403, "Faculty can only mark attendance for today. Ask the branch admin to edit past dates");
-  }
+  // Faculty, branch admin and super admin can all mark or edit any past date (not a future one),
+  // for example when attendance was forgotten on the day.
 
   const records = Array.isArray(body.records) ? body.records : [];
   if (!records.length) throw new HttpError(400, "No students to save");

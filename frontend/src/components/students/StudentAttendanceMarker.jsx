@@ -20,7 +20,6 @@ const timeOf = (iso) =>
 // Marks student attendance, batch by batch and lecture by lecture.
 // Used by super admin, branch admin and faculty.
 const StudentAttendanceMarker = ({ role, onBack }) => {
-  const isFaculty = role === "FACULTY";
   const isBranchAdmin = role === "BRANCH_ADMIN";
 
   const [date, setDate] = useState(todayISO());
@@ -111,7 +110,7 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
       setAlreadyMarked(sheet.alreadyMarked);
       // new sheet: everyone present by default; saved sheet: show what was saved
       const initial = {};
-      for (const s of sheet.students) initial[s.id] = s.status || "PRESENT";
+      for (const s of sheet.students) initial[s.id] = s.status || "ABSENT"; // a new sheet starts with everyone absent; tap the students who came
       setMarks(initial);
     } catch (err) {
       toast.error(errorText(err, "Could not load students"));
@@ -236,7 +235,6 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
             type="date"
             value={date}
             max={todayISO()}
-            min={isFaculty ? todayISO() : undefined}
             onChange={(e) => {
               if (!e.target.value) return;
               setDate(e.target.value);
@@ -246,7 +244,7 @@ const StudentAttendanceMarker = ({ role, onBack }) => {
           />
         </label>
       </div>
-      {isFaculty && <p className="text-xs text-slate-500">Faculty can mark today only. Past dates are edited by the branch admin.</p>}
+      <p className="text-xs text-slate-500">Forgot to mark attendance on a day? Choose that date above and mark it.</p>
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading...</p>
