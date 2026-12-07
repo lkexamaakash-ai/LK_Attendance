@@ -41,6 +41,7 @@ model User {
   address                String?
   dateOfBirth            DateTime?               @db.Date
   joiningDate            DateTime?               @db.Date
+  passkeys               PasskeyCredential[]
   mustChangePassword     Boolean                 @default(false)
   failedLoginAttempts    Int                     @default(0)
   lockedUntil            DateTime?
@@ -326,4 +327,20 @@ model StudentAttendance {
   @@index([lectureId, date])
   @@index([batchId, date])
   @@index([studentId])
+}
+
+// A fingerprint / face / screen-lock login (passkey) that a user added on one of their phones.
+model PasskeyCredential {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  credentialId String    @unique // sent by the phone, base64url
+  publicKey    String // base64url; the phone keeps the private part
+  counter      Int       @default(0)
+  transports   String? // comma separated, e.g. internal,hybrid
+  deviceName   String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -5,9 +5,10 @@ import InstallHint from "@/components/layout/InstallHint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import axios from "axios";
-import { Briefcase, Building2, Eye, EyeOff, GraduationCap, Loader2, Presentation, TriangleAlert } from "lucide-react";
+import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import { Briefcase, Building2, Eye, EyeOff, Fingerprint, GraduationCap, Loader2, Presentation, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 const TYPES = [
@@ -60,6 +61,45 @@ const Login = () => {
   }, []);
 
   const current = TYPES.find((t) => t.value === loginAs);
+
+  // does this browser offer fingerprint / face / screen-lock login? (always false while the page is built on the server)
+  const canFingerprint = useSyncExternalStore(
+    () => () => {},
+    () => browserSupportsWebAuthn(),
+    () => false,
+  );
+  const [fingerprintBusy, setFingerprintBusy] = useState(false);
+
+  // Log in with the phone's fingerprint / face / screen lock (added earlier from the Profile page)
+  const handleFingerprintLogin = async () => {
+    if (fingerprintBusy || loading) return;
+    setError("");
+    try {
+      setFingerprintBusy(true);
+      const { data: opt } = await axios.post(`${mainRoute}/api/auth/passkey/login/options`);
+      const assertion = await startAuthentication(opt.data.options);
+      const { data } = await axios.post(`${mainRoute}/api/auth/passkey/login/verify`, {
+        response: assertion,
+        challengeToken: opt.data.challengeToken,
+      });
+
+      localStorage.setItem("user", JSON.stringify(data));
+      if (data?.data?.user?.mustChangePassword) {
+        router.push("/set-password");
+        toast.success("Please set a new password to continue");
+        return;
+      }
+      router.push("/");
+      toast.success("Login Successful");
+    } catch (err) {
+      if (err?.name === "NotAllowedError") {
+        setError("Fingerprint login was cancelled, or this phone has no fingerprint login for this app. Use your password, or turn it on from your Profile after logging in.");
+      } else {
+        setError(err.response?.data?.message || "Fingerprint login did not work. Please use your password.");
+      }
+      setFingerprintBusy(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e?.preventDefault();
@@ -221,6 +261,24 @@ const Login = () => {
             "Log in"
           )}
         </Button>
+
+        {canFingerprint && (
+          <>
+            <div className="flex items-center gap-3 text-sm text-slate-400">
+              <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFingerprintLogin}
+              disabled={fingerprintBusy || loading}
+              className="h-14 w-full cursor-pointer text-lg"
+            >
+              {fingerprintBusy ? <Loader2 className="size-5 animate-spin" /> : <Fingerprint className="size-5" />}
+              Log in with fingerprint
+            </Button>
+          </>
+        )}
       </form>
 
       <InstallHint />

@@ -42,6 +42,23 @@ class LoginError extends Error {
   }
 }
 
+// The answer of a successful login (password or fingerprint): the token and the user shown in the app.
+// `user` must be loaded with its branch.
+const buildLoginResult = (user) => ({
+  token: signToken(user),
+  user: {
+    id: user.id,
+    name: user.name,
+    phoneNumber: user.phoneNumber,
+    role: user.role,
+    branchId: user.branchId,
+    branch: user.branch,
+    type: user.facultyType,
+    photoUrl: user.photoUrl,
+    mustChangePassword: user.mustChangePassword,
+  },
+});
+
 const loginUser = async (phoneNumber, password, loginAs) => {
   if (loginAs && !LOGIN_TYPES[loginAs]) {
     throw new LoginError(400, "Please choose a valid login type");
@@ -118,22 +135,7 @@ const loginUser = async (phoneNumber, password, loginAs) => {
     );
   }
 
-  const token = signToken(user);
-
-  return {
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      phoneNumber: user.phoneNumber,
-      role: user.role,
-      branchId: user.branchId,
-      branch: user.branch,
-      type: user.facultyType,
-      photoUrl: user.photoUrl,
-      mustChangePassword: user.mustChangePassword,
-    },
-  };
+  return buildLoginResult(user);
 };
 
 const registerSuperAdmin = async (data) => {
@@ -510,6 +512,7 @@ const firstLoginPassword = async (userId, newPassword) => {
 module.exports = {
   firstLoginPassword,
   loginUser,
+  buildLoginResult,
   registerUser,
   bulkRegisterUser,
   registerSuperAdmin,

@@ -4,6 +4,7 @@ import { Building2, Camera, Eye, EyeOff, KeyRound, Pencil, Trash2 } from "lucide
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorText } from "../students/shared";
+import PasskeyCard from "./PasskeyCard";
 
 const roleNames = {
   SUPER_ADMIN: "Super Admin",
@@ -390,6 +391,8 @@ const MyProfile = () => {
           </button>
         </div>
       </Section>
+
+      <PasskeyCard />
     </div>
   );
 };

@@ -14,6 +14,7 @@ const {
   protectAllowPasswordPending,
 } = require("../../middleware/auth.middleware");
 const { requireRole } = require("../../middleware/role.middleware");
+const passkey = require("./passkey.controller");
 
 // Only a super admin can create users (in any branch)
 router.post("/register", protect, requireRole("SUPER_ADMIN"), register);
@@ -35,6 +36,14 @@ router.put(
   protectAllowPasswordPending,
   firstLoginChangePassword,
 );
+
+// Fingerprint (passkey) login
+router.post("/passkey/login/options", passkey.loginOptions); // not logged in yet
+router.post("/passkey/login/verify", passkey.loginVerify);
+router.get("/passkeys", protect, passkey.listMine);
+router.post("/passkey/register/options", protect, passkey.registrationOptions);
+router.post("/passkey/register/verify", protect, passkey.registrationVerify);
+router.delete("/passkeys/:id", protect, passkey.removeMine);
 
 router.put("/update-password", protect, requireRole("SUPER_ADMIN"), updatePass);
 
