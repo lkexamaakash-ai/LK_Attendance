@@ -248,12 +248,26 @@ const updateLecture = async (
   endTime,
   TotalScheduled,
 ) => {
+  // Changing the faculty of a lecture that already has attendance would move its past attendance and salary
+  // to the new faculty. That must go through "Change Faculty", which keeps the past with the old faculty.
+  if (facultyId !== undefined && facultyId !== null) {
+    const current = await prisma.lectureSchedule.findUnique({
+      where: { id },
+      select: { facultyId: true, _count: { select: { attendance: true } } },
+    });
+    if (current && current.facultyId !== Number(facultyId) && current._count.attendance > 0) {
+      throw new Error(
+        "This lecture already has attendance, so its faculty cannot be changed here. Use \"Change Faculty\" instead.",
+      );
+    }
+  }
+
   return await prisma.lectureSchedule.update({
     where: { id },
     data: {
-      facultyId,
-      subjectId,
-      batchId,
+      facultyId: facultyId !== undefined && facultyId !== null ? Number(facultyId) : undefined,
+      subjectId: subjectId !== undefined && subjectId !== null ? Number(subjectId) : undefined,
+      batchId: batchId !== undefined && batchId !== null ? Number(batchId) : undefined,
       StartDate: new Date(StartDate),
       startTime: new Date(startTime),
       endTime: new Date(endTime),
@@ -351,7 +365,7 @@ const loadLectureForAdmin = async (userId, lectureId) => {
     include: {
       subject: { select: { name: true } },
       faculty: { select: { name: true } },
-      batch: { select: { name: true, course: { select: { branchId: true } } } },
+      batch: { select: { name: true, courseId: true, course: { select: { branchId: true } } } },
     },
   });
   if (!lecture) throw new HttpError(404, "Lecture not found");
@@ -402,6 +416,159 @@ const reopenLecture = async (userId, lectureId) => {
   return updated;
 };
 
+// ---------- change faculty ----------
+// The old faculty keeps everything already conducted (attendance, payout, count). The lecture continues for the
+// new faculty from `fromDate` with the lectures that are still left (total - conducted).
+//   - old schedule: completed the day before `fromDate`, its total becomes what was conducted
+//   - new schedule: new faculty, same subject/batch/time, starts on `fromDate`, total = remaining
+// With applyToAllBatches, the same is done for every running lecture of the same course and subject name
+// that has the same current faculty (e.g. Morning, Afternoon and Evening batches).
+const changeLectureFaculty = async (
+  userId,
+  lectureId,
+  { newFacultyId, fromDate, applyToAllBatches = false, preview = false },
+) => {
+  const { me, lecture } = await loadLectureForAdmin(userId, lectureId);
+
+  const facultyId = Number(newFacultyId);
+  if (!facultyId) throw new HttpError(400, "Please choose the new faculty");
+  if (lecture.completedAt) throw new HttpError(400, "This lecture is already completed. Reopen it first.");
+  if (lecture.facultyId === facultyId) throw new HttpError(400, "This lecture is already with that faculty");
+
+  const day = String(fromDate || "").slice(0, 10);
+  const from = new Date(`${day}T00:00:00.000Z`);
+  if (!day || Number.isNaN(from.getTime())) throw new HttpError(400, "Please choose the date from which the new faculty starts");
+
+  const newFaculty = await prisma.user.findUnique({
+    where: { id: facultyId },
+    select: { id: true, name: true, role: true, isActive: true, facultyBranches: { select: { branchId: true } } },
+  });
+  if (!newFaculty || newFaculty.role !== "FACULTY" || !newFaculty.isActive) {
+    throw new HttpError(400, "The selected faculty is not valid");
+  }
+
+  const branchId = lecture.batch.course.branchId;
+  if (!newFaculty.facultyBranches.some((fb) => fb.branchId === branchId)) {
+    throw new HttpError(400, `${newFaculty.name} is not assigned to this branch`);
+  }
+
+  // which lectures to change
+  let targets = [lecture];
+  if (applyToAllBatches) {
+    const siblings = await prisma.lectureSchedule.findMany({
+      where: {
+        facultyId: lecture.facultyId,
+        completedAt: null,
+        id: { not: lecture.id },
+        subject: { name: lecture.subject.name },
+        batch: { courseId: lecture.batch.courseId },
+      },
+      include: {
+        subject: { select: { name: true } },
+        faculty: { select: { name: true } },
+        batch: { select: { name: true, course: { select: { branchId: true } } } },
+      },
+      orderBy: { startTime: "asc" },
+    });
+    targets = [lecture, ...siblings];
+  }
+
+  // work out what will happen to each one
+  const plan = [];
+  for (const t of targets) {
+    const rows = await prisma.lectureAttendance.findMany({
+      where: { lectureId: t.id },
+      select: { date: true, status: true },
+    });
+    const conducted = rows.filter((r) => r.status === "CONDUCTED").length;
+    const start = new Date(`${new Date(t.StartDate).toISOString().slice(0, 10)}T00:00:00.000Z`);
+    const label = `${t.subject.name} (${t.batch.name})`;
+
+    if (rows.some((r) => new Date(r.date) >= from)) {
+      throw new HttpError(
+        400,
+        `${label}: attendance is already marked on or after ${day}. Choose a later From Date.`,
+      );
+    }
+
+    // nothing recorded yet: simply give the lecture to the new faculty
+    if (rows.length === 0) {
+      plan.push({ lecture: t, mode: "REASSIGN", conducted: 0, remaining: t.TotalScheduled, label });
+      continue;
+    }
+
+    if (from <= start) {
+      throw new HttpError(400, `${label}: the From Date must be after its start date (${start.toISOString().slice(0, 10)})`);
+    }
+    const remaining = t.TotalScheduled == null ? null : t.TotalScheduled - conducted;
+    if (remaining !== null && remaining <= 0) {
+      throw new HttpError(400, `${label}: all ${t.TotalScheduled} lectures are already conducted, nothing is left to hand over`);
+    }
+    plan.push({ lecture: t, mode: "SPLIT", conducted, remaining, label });
+  }
+
+  const summary = plan.map((p) => ({
+    id: p.lecture.id,
+    subject: p.lecture.subject.name,
+    batch: p.lecture.batch.name,
+    fromFaculty: p.lecture.faculty.name,
+    toFaculty: newFaculty.name,
+    conducted: p.conducted,
+    remaining: p.remaining,
+    mode: p.mode,
+  }));
+  if (preview) return { preview: true, items: summary };
+
+  const dayBefore = new Date(from.getTime() - DAY);
+
+  await prisma.$transaction(async (tx) => {
+    for (const p of plan) {
+      const t = p.lecture;
+
+      if (p.mode === "REASSIGN") {
+        await tx.lectureSchedule.update({ where: { id: t.id }, data: { facultyId } });
+      } else {
+        // new schedule keeps the same clock time, moved to the From Date
+        const shift = (d) => new Date(from.getTime() + (new Date(d).getTime() % DAY + DAY) % DAY);
+        await tx.lectureSchedule.create({
+          data: {
+            facultyId,
+            subjectId: t.subjectId,
+            batchId: t.batchId,
+            StartDate: from,
+            startTime: shift(t.startTime),
+            endTime: shift(t.endTime),
+            cycleCount: t.cycleCount,
+            TotalScheduled: p.remaining,
+          },
+        });
+        await tx.lectureSchedule.update({
+          where: { id: t.id },
+          data: { completedAt: dayBefore, TotalScheduled: p.conducted },
+        });
+      }
+
+      const mapped = await tx.facultySubject.findUnique({
+        where: { facultyId_subjectId: { facultyId, subjectId: t.subjectId } },
+      });
+      if (!mapped) await tx.facultySubject.create({ data: { facultyId, subjectId: t.subjectId } });
+    }
+  });
+
+  for (const p of plan) {
+    await createAuditLog({
+      userId: me.id,
+      action: "UPDATE",
+      entity: "LectureFacultyChanged",
+      entityId: p.lecture.id,
+      newData: { fromFacultyId: p.lecture.facultyId, toFacultyId: facultyId, from: day, conducted: p.conducted, remaining: p.remaining },
+      description: `${me.name} changed faculty of ${p.label} from ${p.lecture.faculty.name} to ${newFaculty.name} (from ${day})`,
+    });
+  }
+
+  return { preview: false, items: summary };
+};
+
 const deleteFacultyAttendance = async (id) => {
   const attendance = await prisma.lectureAttendance.findUnique({
     where: {
@@ -436,5 +603,6 @@ module.exports = {
   resetLectureCycleService,
   completeLecture,
   reopenLecture,
+  changeLectureFaculty,
   deleteFacultyAttendance,
 };

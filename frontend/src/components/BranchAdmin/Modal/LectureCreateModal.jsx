@@ -448,6 +448,9 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
                       <SelectValue placeholder={`Subject`} />
                     </SelectTrigger>
                     <SelectContent>
+                      {lec?.subject && !subj.some((item) => item.id === lec.subject.id) && (
+                        <SelectItem value={lec.subject.id}>{lec.subject.name}</SelectItem>
+                      )}
                       {subj.map((item, i) => (
                         <SelectItem key={i} value={item.id}>
                           {item.name}
@@ -462,11 +465,15 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
                   <Select
                     value={facultyId}
                     onValueChange={(v) => setFacultyId(v)}
+                    disabled
                   >
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={lec?.faculty?.name} />
                     </SelectTrigger>
                     <SelectContent>
+                      {lec?.faculty && !user.some((item) => item.id === lec.faculty.id) && (
+                        <SelectItem value={lec.faculty.id}>{lec.faculty.name}</SelectItem>
+                      )}
                       {user.map((item, i) => (
                         <SelectItem key={i} value={item.id}>
                           {item.name}
@@ -474,6 +481,9 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-slate-500">
+                    To change the faculty use ⋮ → Change Faculty (it keeps the past lectures with the old faculty).
+                  </p>
                 </div>
 
                 <div className="flex gap-2 ">

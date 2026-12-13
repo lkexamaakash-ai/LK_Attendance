@@ -519,6 +519,10 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
                       <SelectValue placeholder={"Subject"} />
                     </SelectTrigger>
                     <SelectContent>
+                      {/* the lecture's own subject is always listed, even if the subject list has not loaded */}
+                      {lec?.subject && !subject.some((item) => item.id === lec.subject.id) && (
+                        <SelectItem value={lec.subject.id}>{lec.subject.name}</SelectItem>
+                      )}
                       {subject.map((item, i) => (
                         <SelectItem key={i} value={item.id}>
                           {item.name}
@@ -530,11 +534,14 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
 
                 <div className="flex gap-2 ">
                   <Label>Faculty:</Label>
-                  <Select value={fac} onValueChange={(v) => setFac(v)}>
+                  <Select value={fac} onValueChange={(v) => setFac(v)} disabled>
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={lectfac} />
                     </SelectTrigger>
                     <SelectContent>
+                      {lec?.faculty && !users.some((item) => item.id === lec.faculty.id) && (
+                        <SelectItem value={lec.faculty.id}>{lec.faculty.name}</SelectItem>
+                      )}
                       {users.map((item, i) => {
                         return (
                           <SelectItem key={i} value={item.id}>
@@ -544,6 +551,9 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
                       })}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-slate-500">
+                    To change the faculty use ⋮ → Change Faculty (it keeps the past lectures with the old faculty).
+                  </p>
                 </div>
 
                 <div className="flex gap-2 ">

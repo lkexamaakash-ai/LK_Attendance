@@ -5,6 +5,7 @@ import ActionBtn from "./ActionBtn";
 import LectureCreateModal from "./Modal/LectureCreateModal";
 import { useManagement } from "@/context/ManagementContext";
 import LectureCompletionModal from "../layout/LectureCompletionModal";
+import ChangeFacultyModal from "../layout/ChangeFacultyModal";
 
 const Lecture = () => {
   const [createOpen, setCreateOpen] = useState(false);
@@ -13,6 +14,7 @@ const Lecture = () => {
   const [reset, setReset] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [completion, setCompletion] = useState(null); // { lecture, mode }
+  const [facultyChange, setFacultyChange] = useState(null);
 
   const branchLectureHeaders = [
     "Start Date",
@@ -120,6 +122,7 @@ const Lecture = () => {
                   setReset={setReset}
                   onComplete={(l) => setCompletion({ lecture: l, mode: "complete" })}
                   onReopen={(l) => setCompletion({ lecture: l, mode: "reopen" })}
+                  onChangeFaculty={(l) => setFacultyChange(l)}
                 />
               </li>
             </ul>
@@ -133,6 +136,16 @@ const Lecture = () => {
           onClose={() => setCompletion(null)}
           onDone={() => {
             setCompletion(null);
+            loaddata();
+          }}
+        />
+      )}
+      {facultyChange && (
+        <ChangeFacultyModal
+          lecture={facultyChange}
+          onClose={() => setFacultyChange(null)}
+          onDone={() => {
+            setFacultyChange(null);
             loaddata();
           }}
         />

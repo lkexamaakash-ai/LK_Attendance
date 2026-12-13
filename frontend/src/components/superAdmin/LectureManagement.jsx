@@ -8,6 +8,7 @@ import LectureModal from "./Models/LectureModal";
 import axios from "axios";
 import { mainRoute } from "../apiroute";
 import LectureCompletionModal from "../layout/LectureCompletionModal";
+import ChangeFacultyModal from "../layout/ChangeFacultyModal";
 
 const LectureManagement = () => {
   const [open, setOpen] = useState(false);
@@ -15,6 +16,7 @@ const LectureManagement = () => {
   const [reset, setReset] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [completion, setCompletion] = useState(null); // { lecture, mode }
+  const [facultyChange, setFacultyChange] = useState(null); // lecture whose faculty is being changed
 
   const [lectureData, setLectureData] = useState([]);
 
@@ -147,6 +149,7 @@ const LectureManagement = () => {
                       setReset={setReset}
                       onComplete={(l) => setCompletion({ lecture: l, mode: "complete" })}
                       onReopen={(l) => setCompletion({ lecture: l, mode: "reopen" })}
+                      onChangeFaculty={(l) => setFacultyChange(l)}
                     />
                   </li>
                 </ul>
@@ -164,6 +167,16 @@ const LectureManagement = () => {
           onClose={() => setCompletion(null)}
           onDone={() => {
             setCompletion(null);
+            fetchLecture();
+          }}
+        />
+      )}
+      {facultyChange && (
+        <ChangeFacultyModal
+          lecture={facultyChange}
+          onClose={() => setFacultyChange(null)}
+          onDone={() => {
+            setFacultyChange(null);
             fetchLecture();
           }}
         />

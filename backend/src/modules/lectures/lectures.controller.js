@@ -228,6 +228,24 @@ const reopenController = async (req, res) => {
   }
 };
 
+const changeFacultyController = async (req, res) => {
+  try {
+    const data = await lectureService.changeLectureFaculty(req.user.id, Number(req.params.id), {
+      newFacultyId: req.body?.newFacultyId,
+      fromDate: req.body?.fromDate,
+      applyToAllBatches: Boolean(req.body?.applyToAllBatches),
+      preview: Boolean(req.body?.preview),
+    });
+    res.json({
+      success: true,
+      message: data.preview ? "Preview" : "Faculty changed",
+      data,
+    });
+  } catch (err) {
+    res.status(err.status || 400).json({ success: false, message: err.message });
+  }
+};
+
 const deleteFacultyAttendanceController = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -257,5 +275,6 @@ module.exports = {
   resetLectureCycleController,
   completeController,
   reopenController,
+  changeFacultyController,
   deleteFacultyAttendanceController
 };
