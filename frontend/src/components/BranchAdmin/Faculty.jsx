@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import ActionButton from "../superAdmin/ActionButton";
 import { useManagement } from "@/context/ManagementContext";
+import WhatsAppButton from "../layout/WhatsAppButton";
 
 const Faculty = () => {
   const [openFaculty, setOpenFaculty] = useState(null);
@@ -133,7 +134,10 @@ const Faculty = () => {
                     className={`${user.isActive ? "" : "bg-red-500  h-2 w-2 rounded-full "}`}
                   ></div>
                 </li>
-                <li>{user.phoneNumber}</li>
+                <li className="flex items-center justify-center gap-2">
+                  {user.phoneNumber}
+                  <WhatsAppButton phone={user.phoneNumber} name={user.name} kind="faculty" />
+                </li>
 
                 {/* <li>{stats.batch.join(", ")}</li> */}
                 <li>{stats.totalScheduled}</li>

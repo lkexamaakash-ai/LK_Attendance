@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
+import WhatsAppButton from "../layout/WhatsAppButton";
 import DeleteManyStudentsModal from "./DeleteManyStudentsModal";
 import StudentFormModal from "./StudentFormModal";
 import StudentImportModal from "./StudentImportModal";
@@ -216,7 +217,10 @@ const StudentList = ({ role, basePath }) => {
                             <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Inactive</span>
                           )}
                         </p>
-                        <p className="text-xs text-slate-500">{s.phoneNumber}</p>
+                        <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                          {s.phoneNumber}
+                          <WhatsAppButton phone={s.phoneNumber} name={s.name} kind="student" />
+                        </p>
                       </div>
                     </div>
                   </td>

@@ -1,6 +1,7 @@
 "use client";
 import { useManagement } from "@/context/ManagementContext";
 import React, { useEffect, useState } from "react";
+import WhatsAppButton from "../layout/WhatsAppButton";
 
 const Staff = () => {
   const staffHeaders = [
@@ -119,7 +120,10 @@ const Staff = () => {
                 className="border-b border-stone-200 text-slate-700 transition-colors grid grid-cols-[100px_250px_150px_150px_140px_140px_160px_140px_120px_120px] xl:grid-cols-10 px-4 py-3   text-center items-center text-wrap hover:bg-maroon-50/70"
               >
                 <li>{staff.name}</li>
-                <li>{staff.phoneNumber}</li>
+                <li className="flex items-center justify-center gap-2">
+                  {staff.phoneNumber}
+                  <WhatsAppButton phone={staff.phoneNumber} name={staff.name} kind="staff" />
+                </li>
                 <li>{formatTime(staff.shiftStartTime)}</li>
                 <li>{formatTime(staff.shiftEndTime)}</li>
                 <li>{stats.daysPresent}</li>
