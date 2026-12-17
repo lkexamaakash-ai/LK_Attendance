@@ -7,6 +7,7 @@ const {
   makeBrancheAdmin,
   getAllUser,
   branchDashboard,
+  dashboardSummary,
   updateUser,
   deleteUser,
   userDashboard,
@@ -148,6 +149,15 @@ const DashboardData = async (req, res) => {
   }
 };
 
+const DashboardSummary = async (req, res) => {
+  try {
+    const data = await dashboardSummary();
+    return res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 const userDashboardData = async (req, res) => {
   try {
     const { branchId, userId } = req.query;
@@ -279,6 +289,7 @@ module.exports = {
   promoteToBranchAdmin,
   AllUser,
   DashboardData,
+  DashboardSummary,
   update,
   remove,
   userDashboardData,

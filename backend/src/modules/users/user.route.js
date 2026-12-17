@@ -32,6 +32,13 @@ router.get(
   userController.DashboardData
 )
 
+router.get(
+  "/dashboard/summary",
+  protect,
+  requireRole("SUPER_ADMIN"),
+  userController.DashboardSummary
+)
+
 router.get("/role/dash",protect,userController.userDashboardData)
 
 // my own profile (any role except student); must come before the "/:id" routes

@@ -324,6 +324,71 @@ const deleteUser = async (id) => {
   });
 };
 
+// Light summary for the super admin dashboard: counts, today's lectures, this week's tests and a branch-wise table.
+const dashboardSummary = async () => {
+  const IST = 5.5 * 60 * 60 * 1000;
+  const DAY = 24 * 60 * 60 * 1000;
+  const ist = new Date(Date.now() + IST);
+  const y = ist.getUTCFullYear();
+  const m = ist.getUTCMonth();
+  const d = ist.getUTCDate();
+  const todayDate = new Date(Date.UTC(y, m, d)); // today as a date (UTC midnight)
+  const dayStart = new Date(todayDate.getTime() - IST); // the instant today starts in India
+  const dayEnd = new Date(dayStart.getTime() + DAY);
+  const weekdayIndex = (ist.getUTCDay() + 6) % 7; // Monday = 0
+  const weekStart = new Date(todayDate.getTime() - weekdayIndex * DAY);
+  const weekEnd = new Date(weekStart.getTime() + 6 * DAY);
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+
+  const branches = await prisma.branch.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+
+  const [faculty, staff, students, byStatus, weekTests, perBranch] = await Promise.all([
+    prisma.user.count({ where: { role: "FACULTY", isActive: true } }),
+    prisma.user.count({ where: { role: "STAFF", isActive: true } }),
+    prisma.student.count({ where: { user: { isActive: true } } }),
+    prisma.lectureAttendance.groupBy({
+      by: ["status"],
+      where: { date: { gte: dayStart, lt: dayEnd } },
+      _count: { _all: true },
+    }),
+    prisma.weeklyTest.count({ where: { testDate: { gte: weekStart, lte: weekEnd } } }),
+    Promise.all(
+      branches.map(async (b) => {
+        const [studentCount, facultyCount, staffCount] = await Promise.all([
+          prisma.student.count({
+            where: {
+              user: { isActive: true },
+              OR: [{ branchId: b.id }, { enrollments: { some: { course: { branchId: b.id } } } }],
+            },
+          }),
+          prisma.user.count({
+            where: {
+              role: "FACULTY",
+              isActive: true,
+              OR: [{ branchId: b.id }, { facultyBranches: { some: { branchId: b.id } } }],
+            },
+          }),
+          prisma.user.count({ where: { role: "STAFF", isActive: true, branchId: b.id } }),
+        ]);
+        return { id: b.id, name: b.name, students: studentCount, faculty: facultyCount, staff: staffCount };
+      }),
+    ),
+  ]);
+
+  const status = Object.fromEntries(byStatus.map((r) => [r.status, r._count._all]));
+  return {
+    counts: { branches: branches.length, faculty, staff, students },
+    today: {
+      date: iso(todayDate),
+      conducted: status.CONDUCTED || 0,
+      cancelled: status.CANCELLED || 0,
+      preCancelled: status.MISSED || 0,
+    },
+    week: { from: iso(weekStart), to: iso(weekEnd), tests: weekTests },
+    branches: perBranch,
+  };
+};
+
 const branchDashboard = async () => {
   const branch = await prisma.branch.findMany({
     include: {
@@ -657,6 +722,7 @@ module.exports = {
   getUsersByBranch,
   makeBrancheAdmin,
   getAllUser,
+  dashboardSummary,
   branchDashboard,
   updateUser,
   deleteUser,
