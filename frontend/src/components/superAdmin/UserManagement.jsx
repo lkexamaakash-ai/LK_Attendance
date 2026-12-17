@@ -5,7 +5,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import { Button } from "../ui/button";
 import Image from "next/image";
 import ActionButton from "./ActionButton";
-import WhatsAppButton from "../layout/WhatsAppButton";
 import UserModal from "./Models/UserModal";
 import axios from "axios";
 import { mainRoute } from "../apiroute";
@@ -259,14 +258,7 @@ const UserManagement = () => {
                       </span>
                     )}
                   </li>
-                  <li className="flex items-center justify-center gap-2">
-                    {user.phoneNumber}
-                    <WhatsAppButton
-                      phone={user.phoneNumber}
-                      name={user.name}
-                      kind={user.role === "FACULTY" ? "faculty" : "staff"}
-                    />
-                  </li>
+                  <li>{user.phoneNumber}</li>
                   <li>
                     <span
                       className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ring-1 ${
