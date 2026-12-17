@@ -15,6 +15,7 @@ const HEADERS = [
   "Admission Date (optional)",
   "Address (optional)",
   "Email (optional)",
+  "Parent Phone (optional)",
 ];
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -57,7 +58,7 @@ const distance = (a, b) => {
 const downloadTemplate = () => {
   const ws = XLSX.utils.aoa_to_sheet([
     HEADERS,
-    ["Riya Shah", "9876543210", "UPSC/GPSC Eng, GPSC Gujarati", "2026-11-10", "2027-05-10", "2026-11-10", "Adajan, Surat", ""],
+    ["Riya Shah", "9876543210", "UPSC/GPSC Eng, GPSC Gujarati", "2026-11-10", "2027-05-10", "2026-11-10", "Adajan, Surat", "", "9876500000"],
   ]);
   ws["!cols"] = HEADERS.map(() => ({ wch: 22 }));
   const wb = XLSX.utils.book_new();
@@ -146,6 +147,7 @@ const StudentImportModal = ({ role, branches = [], onClose, onDone }) => {
           admissionDate: toIso(cell(r, "admissiondate")),
           address: String(cell(r, "address")).trim(),
           email: String(cell(r, "email")).trim(),
+          parentPhoneNumber: String(cell(r, "parentphone")).replace(/\D/g, "").slice(-10),
         }));
       if (!parsed.length) return toast.error("The file has no student rows");
       setRows(parsed);

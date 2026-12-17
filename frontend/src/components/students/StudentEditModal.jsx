@@ -10,6 +10,7 @@ const StudentEditModal = ({ student, onClose, onSaved }) => {
   const [form, setForm] = useState({
     name: student.name || "",
     phoneNumber: student.phoneNumber || "",
+    parentPhoneNumber: student.parentPhoneNumber || "",
     address: student.address || "",
     email: student.email || "",
     admissionDate: dateInput(student.admissionDate),
@@ -63,6 +64,7 @@ const StudentEditModal = ({ student, onClose, onSaved }) => {
     e.preventDefault();
     if (!form.name.trim()) return toast.error("Name cannot be empty");
     if (!/^\d{10}$/.test(form.phoneNumber.trim())) return toast.error("Phone number must be 10 digits");
+    if (form.parentPhoneNumber.trim() && !/^\d{10}$/.test(form.parentPhoneNumber.trim())) return toast.error("Parent's phone number must be 10 digits");
     for (const id of courseIds) {
       const p = periods[id];
       if (!!p?.startDate !== !!p?.endDate) return toast.error(`Please give both dates for ${courseName(id)}, or leave both empty`);
@@ -74,6 +76,7 @@ const StudentEditModal = ({ student, onClose, onSaved }) => {
       await api("put", `students/${student.id}`, {
         name: form.name,
         phoneNumber: form.phoneNumber.trim(),
+        parentPhoneNumber: form.parentPhoneNumber.trim(),
         address: form.address,
         email: form.email,
         admissionDate: form.admissionDate || undefined,
@@ -100,6 +103,9 @@ const StudentEditModal = ({ student, onClose, onSaved }) => {
           </Field>
           <Field label="Phone number (login)">
             <input className={inputClass} value={form.phoneNumber} onChange={set("phoneNumber")} inputMode="numeric" maxLength={10} />
+          </Field>
+          <Field label="Parent's phone number (optional)">
+            <input className={inputClass} value={form.parentPhoneNumber} onChange={set("parentPhoneNumber")} inputMode="numeric" maxLength={10} />
           </Field>
           <Field label="Admission date">
             <input type="date" className={inputClass} value={form.admissionDate} onChange={set("admissionDate")} />

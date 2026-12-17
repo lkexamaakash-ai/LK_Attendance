@@ -34,9 +34,13 @@ const TEMPLATES = {
   ],
 };
 
-const WhatsAppButton = ({ phone, name, kind = "student", className = "", label }) => {
+// message: a ready message to start from (instead of the standard ones). onOpen: called when WhatsApp is opened.
+// compact: a small pill with the label, for use inside table rows.
+const WhatsAppButton = ({ phone, name, kind = "student", className = "", label, message: readyMessage, onOpen, compact }) => {
   const [open, setOpen] = useState(false);
-  const templates = TEMPLATES[kind] || TEMPLATES.student;
+  const templates = readyMessage
+    ? [{ label: "Result message", text: () => readyMessage }]
+    : TEMPLATES[kind] || TEMPLATES.student;
   const [message, setMessage] = useState("");
 
   const number = whatsappNumber(phone);
@@ -45,6 +49,7 @@ const WhatsAppButton = ({ phone, name, kind = "student", className = "", label }
   const openChat = () => {
     window.open(`https://wa.me/${number}?text=${encodeURIComponent(message.trim())}`, "_blank", "noopener,noreferrer");
     setOpen(false);
+    onOpen?.();
   };
 
   return (
@@ -59,10 +64,14 @@ const WhatsAppButton = ({ phone, name, kind = "student", className = "", label }
           setOpen(true);
         }}
         className={`inline-flex shrink-0 cursor-pointer items-center justify-center bg-green-50 text-green-600 transition-colors hover:bg-green-100 ${
-          label ? "h-9 gap-1.5 rounded-lg border border-green-200 px-3 text-sm font-medium" : "size-7 rounded-full"
+          compact
+            ? "h-7 gap-1 rounded-full border border-green-200 px-2 text-xs font-medium"
+            : label
+              ? "h-9 gap-1.5 rounded-lg border border-green-200 px-3 text-sm font-medium"
+              : "size-7 rounded-full"
         } ${className}`}
       >
-        <MessageCircle className="size-4" />
+        <MessageCircle className={compact ? "size-3.5" : "size-4"} />
         {label}
       </button>
 

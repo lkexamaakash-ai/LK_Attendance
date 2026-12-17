@@ -55,6 +55,7 @@ model User {
   facultyBranches        facultyBranch[]
   student                Student?
   studentAttendanceMarked StudentAttendance[]    @relation("StudentAttendanceMarkedBy")
+  weeklyTestsCreated      WeeklyTest[]           @relation("WeeklyTestCreatedBy")
 }
 
 model Subject {
@@ -166,6 +167,7 @@ model Batch {
   lectureSchedules LectureSchedule[]
   subjects         Subject[]
   studentAttendances StudentAttendance[]
+  weeklyTests      WeeklyTest[]
 
   @@unique([name, courseId])
 }
@@ -178,6 +180,7 @@ model Course {
   createdAt DateTime @default(now())
   batches   Batch[]
   enrollments Enrollment[]
+  weeklyTests WeeklyTest[]
   branch    Branch   @relation(fields: [branchId], references: [id])
 
   @@unique([name, branchId])
@@ -277,11 +280,13 @@ model Student {
   admissionDate DateTime     @db.Date
   address       String?
   email         String?
+  parentPhoneNumber String?
   createdAt     DateTime     @default(now())
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   branch        Branch       @relation(fields: [branchId], references: [id])
   enrollments   Enrollment[]
   attendances   StudentAttendance[]
+  weeklyTestResults WeeklyTestResult[]
 
   @@index([branchId])
 }
@@ -343,4 +348,48 @@ model PasskeyCredential {
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+enum WeeklyTestStatus {
+  PRESENT
+  ABSENT
+}
+
+// A weekly test of a course (optionally for one batch). The students are the ones enrolled in the course.
+model WeeklyTest {
+  id          Int                @id @default(autoincrement())
+  courseId    Int
+  batchId     Int?
+  name        String
+  testDate    DateTime           @db.Date
+  maxMarks    Float
+  createdById Int
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  course      Course             @relation(fields: [courseId], references: [id])
+  batch       Batch?             @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  createdBy   User               @relation("WeeklyTestCreatedBy", fields: [createdById], references: [id])
+  results     WeeklyTestResult[]
+
+  @@index([courseId, testDate])
+  @@index([batchId])
+}
+
+// One row per student per test: present / absent, marks, and whether the WhatsApp messages were sent.
+model WeeklyTestResult {
+  id               Int              @id @default(autoincrement())
+  testId           Int
+  studentId        Int
+  status           WeeklyTestStatus
+  marks            Float?
+  remark           String?
+  studentMsgSentAt DateTime?
+  parentMsgSentAt  DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  test             WeeklyTest       @relation(fields: [testId], references: [id], onDelete: Cascade)
+  student          Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([testId, studentId])
+  @@index([studentId])
 }

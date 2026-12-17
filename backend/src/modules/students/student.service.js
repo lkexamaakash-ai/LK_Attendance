@@ -77,6 +77,7 @@ const formatStudent = (s, viewerBranchId = null) => {
     userId: s.userId,
     name: s.user?.name,
     phoneNumber: s.user?.phoneNumber,
+    parentPhoneNumber: s.parentPhoneNumber,
     isActive: s.user?.isActive,
     branchId: s.branchId,
     branchName: branchNames.join(", "),
@@ -132,6 +133,14 @@ const loadStudentFor = async (me, studentId) => {
 };
 
 // ---------- validation ----------
+// The parent's phone number is optional: empty means "none".
+const cleanOptionalPhone = (v, label = "Parent's phone number") => {
+  const phone = String(v || "").replace(/\s+/g, "");
+  if (!phone) return null;
+  if (!/^\d{10}$/.test(phone)) throw new HttpError(400, `${label} must be 10 digits`);
+  return phone;
+};
+
 const cleanPhone = (v) => {
   const phone = String(v || "").replace(/\s+/g, "");
   if (!/^\d{10}$/.test(phone)) throw new HttpError(400, "Phone number must be 10 digits");
@@ -220,6 +229,7 @@ const createOne = async ({ branchId, items, input, hashedPassword }) => {
         admissionDate,
         address: input.address ? String(input.address).trim() : null,
         email: input.email ? String(input.email).trim() : null,
+        parentPhoneNumber: cleanOptionalPhone(input.parentPhoneNumber),
       },
     });
     for (const it of items) {
@@ -413,6 +423,7 @@ const updateStudent = async (userId, studentId, input) => {
   const studentData = {};
   if (input.address !== undefined) studentData.address = input.address ? String(input.address).trim() : null;
   if (input.email !== undefined) studentData.email = input.email ? String(input.email).trim() : null;
+  if (input.parentPhoneNumber !== undefined) studentData.parentPhoneNumber = cleanOptionalPhone(input.parentPhoneNumber);
   if (input.admissionDate) studentData.admissionDate = toDate(input.admissionDate, "Admission date");
 
   await prisma.$transaction([

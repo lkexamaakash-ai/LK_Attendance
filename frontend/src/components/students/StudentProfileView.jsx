@@ -8,6 +8,7 @@ import DeleteStudentModal from "./DeleteStudentModal";
 import StudentEditModal from "./StudentEditModal";
 import WhatsAppButton from "../layout/WhatsAppButton";
 import { AdminStudentAttendance } from "./AttendanceBatchCards";
+import StudentTestResults from "../weeklyTests/StudentTestResults";
 import { DaysBadge, api, errorText, formatDate, initialsOf } from "./shared";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -197,6 +198,7 @@ const StudentProfileView = ({ mode, studentId, backPath, children }) => {
               <Info label="Admission date" value={formatDate(student.admissionDate)} />
               <Info label={student.branchNames?.length > 1 ? "Branches" : "Branch"} value={student.branchName} />
               <Info label="Phone" value={student.phoneNumber} />
+              <Info label="Parent's phone" value={student.parentPhoneNumber} />
               <Info label="Email" value={student.email} />
               <div className="col-span-2"><Info label="Address" value={student.address} /></div>
             </div>
@@ -204,6 +206,7 @@ const StudentProfileView = ({ mode, studentId, backPath, children }) => {
         </div>
 
         {mode === "admin" && <AdminStudentAttendance studentId={studentId} />}
+        {mode === "admin" && <StudentTestResults studentId={studentId} />}
 
         {children}
       </div>

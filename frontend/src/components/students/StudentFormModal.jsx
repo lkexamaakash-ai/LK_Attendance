@@ -10,6 +10,7 @@ const StudentFormModal = ({ onClose, onSaved }) => {
   const [form, setForm] = useState({
     name: "",
     phoneNumber: "",
+    parentPhoneNumber: "",
     admissionDate: todayInput(),
     startDate: todayInput(),
     endDate: "",
@@ -35,6 +36,7 @@ const StudentFormModal = ({ onClose, onSaved }) => {
     e.preventDefault();
     if (!form.name.trim()) return toast.error("Please enter the student's name");
     if (!/^\d{10}$/.test(form.phoneNumber.trim())) return toast.error("Phone number must be 10 digits");
+    if (form.parentPhoneNumber.trim() && !/^\d{10}$/.test(form.parentPhoneNumber.trim())) return toast.error("Parent's phone number must be 10 digits");
     if (courseIds.length === 0) return toast.error("Please tick at least one branch and course");
     if (!!form.startDate !== !!form.endDate) return toast.error("Please give both course dates, or leave both empty");
     if (form.startDate && form.endDate < form.startDate) return toast.error("End date cannot be before the start date");
@@ -44,6 +46,7 @@ const StudentFormModal = ({ onClose, onSaved }) => {
       const { data } = await api("post", "students", {
         name: form.name,
         phoneNumber: form.phoneNumber.trim(),
+        parentPhoneNumber: form.parentPhoneNumber.trim(),
         admissionDate: form.admissionDate,
         address: form.address,
         email: form.email,
@@ -67,6 +70,9 @@ const StudentFormModal = ({ onClose, onSaved }) => {
           </Field>
           <Field label="Phone number (login)">
             <input className={inputClass} value={form.phoneNumber} onChange={set("phoneNumber")} inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" />
+          </Field>
+          <Field label="Parent's phone number (optional)">
+            <input className={inputClass} value={form.parentPhoneNumber} onChange={set("parentPhoneNumber")} inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" />
           </Field>
 
           <div className="sm:col-span-2">

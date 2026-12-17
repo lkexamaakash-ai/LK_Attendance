@@ -15,6 +15,7 @@ const coursesRoute = require("./modules/courses/courses.route");
 const generateReportRoute = require("./modules/report/report.route");
 const studentRoute = require("./modules/students/student.route");
 const studentAttendanceRoute = require("./modules/studentAttendance/studentAttendance.route");
+const weeklyTestsRoute = require("./modules/weeklyTests/weeklyTests.route");
 const morgan = require("morgan");
 
 app.use(morgan("dev"));
@@ -63,6 +64,7 @@ app.use("/api/batch", batchRoutes);
 app.use("/api/courses", coursesRoute);
 app.use("/api/report", generateReportRoute);
 app.use("/api/students", studentRoute);
+app.use("/api/weeklyTests", weeklyTestsRoute);
 app.use("/api/studentAttendance", studentAttendanceRoute);
 
 app.get("/", (req, res) => {
