@@ -3,7 +3,8 @@ const router = express.Router();
 
 const controller = require("./staffAttendance.controller");
 const { protect } = require("../../middleware/auth.middleware");
-const { requireRole, requireSelfOrRole } = require("../../middleware/role.middleware");
+const { requireRole } = require("../../middleware/role.middleware");
+const { staffReportAccess } = require("../../middleware/branchScope.middleware");
 
 router.post(
   "/",
@@ -12,18 +13,13 @@ router.post(
   controller.mark,
 );
 
-// A staff member can read only their own report; admins can read anyone's.
-router.get(
-  "/report",
-  protect,
-  requireSelfOrRole("staffId", "BRANCH_ADMIN", "SUPER_ADMIN"),
-  controller.monthlyReport,
-);
+// A staff member can read only their own report; a branch admin only their own branch's staff; super admin anyone.
+router.get("/report", protect, staffReportAccess("staffId"), controller.monthlyReport);
 
 router.get(
   "/report/salary-summary/:staffId",
   protect,
-  requireSelfOrRole("staffId", "BRANCH_ADMIN", "SUPER_ADMIN"),
+  staffReportAccess("staffId"),
   controller.staffSalarySummaryController,
 );
 
