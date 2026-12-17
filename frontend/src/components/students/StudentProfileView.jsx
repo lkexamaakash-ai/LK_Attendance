@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import DeleteStudentModal from "./DeleteStudentModal";
 import StudentEditModal from "./StudentEditModal";
+import WhatsAppButton from "../layout/WhatsAppButton";
+import { AdminStudentAttendance } from "./AttendanceBatchCards";
 import { DaysBadge, api, errorText, formatDate, initialsOf } from "./shared";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -145,7 +147,8 @@ const StudentProfileView = ({ mode, studentId, backPath, children }) => {
             </div>
           </div>
           {mode === "admin" && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <WhatsAppButton phone={student.phoneNumber} name={student.name} kind="student" label="WhatsApp" />
               <Button variant="outline" className="cursor-pointer" onClick={() => setShowEdit(true)}>
                 <Pencil className="size-4" /> Edit
               </Button>
@@ -199,6 +202,8 @@ const StudentProfileView = ({ mode, studentId, backPath, children }) => {
             </div>
           </div>
         </div>
+
+        {mode === "admin" && <AdminStudentAttendance studentId={studentId} />}
 
         {children}
       </div>

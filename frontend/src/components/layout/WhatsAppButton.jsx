@@ -34,7 +34,7 @@ const TEMPLATES = {
   ],
 };
 
-const WhatsAppButton = ({ phone, name, kind = "student", className = "" }) => {
+const WhatsAppButton = ({ phone, name, kind = "student", className = "", label }) => {
   const [open, setOpen] = useState(false);
   const templates = TEMPLATES[kind] || TEMPLATES.student;
   const [message, setMessage] = useState("");
@@ -58,9 +58,12 @@ const WhatsAppButton = ({ phone, name, kind = "student", className = "" }) => {
           setMessage(templates[0].text(name || ""));
           setOpen(true);
         }}
-        className={`inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-green-50 text-green-600 transition-colors hover:bg-green-100 ${className}`}
+        className={`inline-flex shrink-0 cursor-pointer items-center justify-center bg-green-50 text-green-600 transition-colors hover:bg-green-100 ${
+          label ? "h-9 gap-1.5 rounded-lg border border-green-200 px-3 text-sm font-medium" : "size-7 rounded-full"
+        } ${className}`}
       >
         <MessageCircle className="size-4" />
+        {label}
       </button>
 
       {open &&
