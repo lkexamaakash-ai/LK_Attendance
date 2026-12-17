@@ -12,7 +12,13 @@ router.post(
   controller.mark,
 );
 
-router.get("/report", protect, controller.monthlyReport);
+// A staff member can read only their own report; admins can read anyone's.
+router.get(
+  "/report",
+  protect,
+  requireSelfOrRole("staffId", "BRANCH_ADMIN", "SUPER_ADMIN"),
+  controller.monthlyReport,
+);
 
 router.get(
   "/report/salary-summary/:staffId",
