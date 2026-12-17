@@ -46,6 +46,7 @@ const facultyReportAccess = (param = "facultyId") => async (req, res, next) => {
     if (mine == null) return deny(res);
     const link = await prisma.facultyBranch.findFirst({ where: { facultyId: targetId, branchId: mine }, select: { id: true } });
     if (!link) return deny(res);
+    req.scopeBranchId = mine; // the report then shows lecture details of this branch only
     next();
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

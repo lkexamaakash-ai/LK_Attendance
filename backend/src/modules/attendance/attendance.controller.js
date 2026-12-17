@@ -71,6 +71,7 @@ const facultyMonthlySummaryController = async (req, res) => {
       Number(facultyId),
       Number(month),
       Number(year),
+      req.scopeBranchId || null,
     );
 
     res.json({

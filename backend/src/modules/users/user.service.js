@@ -71,9 +71,12 @@ const getAllUser = async (tokenUser) => {
     throw new Error("Access Denied");
   }
   const where = { role: { not: "STUDENT" } };
+  // a faculty can teach in several branches: a branch admin sees only the lectures held in their own branch
+  let lecturesWhere;
   if (currentUser.role === "BRANCH_ADMIN") {
     if (!currentUser.branchId) throw new Error("No branch is assigned to you");
     where.OR = [{ branchId: currentUser.branchId }, { facultyBranches: { some: { branchId: currentUser.branchId } } }];
+    lecturesWhere = { batch: { course: { branchId: currentUser.branchId } } };
   }
   return await prisma.user.findMany({
     where,
@@ -103,6 +106,7 @@ const getAllUser = async (tokenUser) => {
       shiftStartTime: true,
       shiftEndTime: true,
       lectures: {
+        where: lecturesWhere,
         include: {
           attendance: true,
           subject: true,

@@ -237,7 +237,9 @@ const markLectureAttendance = async ({
   return data;
 };
 
-const getFacultyMonthlySummary = async (facultyId, month, year) => {
+// scopeBranchId: when a branch admin asks, lecture counts and penalties are of that branch only,
+// while the total payout stays the faculty's full total across all branches.
+const getFacultyMonthlySummary = async (facultyId, month, year, scopeBranchId = null) => {
   const faculty = await prisma.user.findUnique({
     where: {
       id: facultyId,
@@ -304,6 +306,9 @@ const getFacultyMonthlySummary = async (facultyId, month, year) => {
           conducted: 0,
           cancelled: 0,
           missed: 0,
+          late: 0,
+          early: 0,
+          both: 0,
         };
       }
 
@@ -357,6 +362,12 @@ const getFacultyMonthlySummary = async (facultyId, month, year) => {
       earlyCount++;
     }
 
+    if (branchId && branchLectureSummary[branchId]) {
+      if (isLate && isEarly) branchLectureSummary[branchId].both++;
+      else if (isLate) branchLectureSummary[branchId].late++;
+      else if (isEarly) branchLectureSummary[branchId].early++;
+    }
+
     totalPayout += l.payout || 0;
   });
 
@@ -368,8 +379,31 @@ const getFacultyMonthlySummary = async (facultyId, month, year) => {
       },
       // not completed before this month began
       OR: [{ completedAt: null }, { completedAt: { gte: start } }],
+      ...(scopeBranchId ? { batch: { course: { branchId: Number(scopeBranchId) } } } : {}),
     },
   });
+
+  // a branch admin sees the lecture details of their own branch only
+  if (scopeBranchId) {
+    const own = branchLectureSummary[scopeBranchId] || {
+      branchId: Number(scopeBranchId),
+      conducted: 0,
+      cancelled: 0,
+      missed: 0,
+      late: 0,
+      early: 0,
+      both: 0,
+    };
+    conducted = own.conducted;
+    cancelled = own.cancelled;
+    missed = own.missed;
+    lateCount = own.late;
+    earlyCount = own.early;
+    bothCount = own.both;
+    for (const key of Object.keys(branchLectureSummary)) {
+      if (Number(key) !== Number(scopeBranchId)) delete branchLectureSummary[key];
+    }
+  }
 
   const remainingLectures = PlannedLectures - (conducted + cancelled + missed);
 
