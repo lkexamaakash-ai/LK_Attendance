@@ -324,21 +324,23 @@ const deleteUser = async (id) => {
   });
 };
 
-// Light summary for the super admin dashboard: counts, today's lectures, this week's tests and a branch-wise table.
-const dashboardSummary = async () => {
+// "Today" and "this week" (Monday to Sunday) in Indian time, for the dashboards.
+const istDay = () => {
   const IST = 5.5 * 60 * 60 * 1000;
   const DAY = 24 * 60 * 60 * 1000;
   const ist = new Date(Date.now() + IST);
-  const y = ist.getUTCFullYear();
-  const m = ist.getUTCMonth();
-  const d = ist.getUTCDate();
-  const todayDate = new Date(Date.UTC(y, m, d)); // today as a date (UTC midnight)
+  const todayDate = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate())); // today as a date
   const dayStart = new Date(todayDate.getTime() - IST); // the instant today starts in India
   const dayEnd = new Date(dayStart.getTime() + DAY);
-  const weekdayIndex = (ist.getUTCDay() + 6) % 7; // Monday = 0
-  const weekStart = new Date(todayDate.getTime() - weekdayIndex * DAY);
+  const weekStart = new Date(todayDate.getTime() - ((ist.getUTCDay() + 6) % 7) * DAY); // Monday
   const weekEnd = new Date(weekStart.getTime() + 6 * DAY);
   const iso = (dt) => dt.toISOString().slice(0, 10);
+  return { todayDate, dayStart, dayEnd, weekStart, weekEnd, iso };
+};
+
+// Light summary for the super admin dashboard: counts, today's lectures, this week's tests and a branch-wise table.
+const dashboardSummary = async () => {
+  const { todayDate, dayStart, dayEnd, weekStart, weekEnd, iso } = istDay();
 
   const branches = await prisma.branch.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
 
@@ -386,6 +388,81 @@ const dashboardSummary = async () => {
     },
     week: { from: iso(weekStart), to: iso(weekEnd), tests: weekTests },
     branches: perBranch,
+  };
+};
+
+// Light summary for a branch admin's dashboard: own branch only.
+const branchDashboardSummary = async (userId) => {
+  const me = await prisma.user.findUnique({ where: { id: Number(userId) }, select: { branchId: true, role: true } });
+  if (!me || me.role !== "BRANCH_ADMIN") throw new Error("Access Denied");
+  if (!me.branchId) throw new Error("No branch is assigned to you");
+  const branchId = me.branchId;
+  const { todayDate, dayStart, dayEnd, weekStart, weekEnd, iso } = istDay();
+
+  const lectureOfBranch = { lecture: { batch: { course: { branchId } } } };
+  const [branch, faculty, staff, students, batches, byStatus, staffToday, weekTests, courses] = await Promise.all([
+    prisma.branch.findUnique({ where: { id: branchId }, select: { id: true, name: true } }),
+    prisma.user.count({
+      where: {
+        role: "FACULTY",
+        isActive: true,
+        OR: [{ branchId }, { facultyBranches: { some: { branchId } } }],
+      },
+    }),
+    prisma.user.count({ where: { role: "STAFF", isActive: true, branchId } }),
+    prisma.student.count({
+      where: {
+        user: { isActive: true },
+        OR: [{ branchId }, { enrollments: { some: { course: { branchId } } } }],
+      },
+    }),
+    prisma.batch.count({ where: { course: { branchId } } }),
+    prisma.lectureAttendance.groupBy({
+      by: ["status"],
+      where: { date: { gte: dayStart, lt: dayEnd }, ...lectureOfBranch },
+      _count: { _all: true },
+    }),
+    prisma.staffAttendance.groupBy({
+      by: ["status"],
+      where: { branchId, date: { gte: dayStart, lt: dayEnd } },
+      _count: { _all: true },
+    }),
+    prisma.weeklyTest.count({ where: { course: { branchId }, testDate: { gte: weekStart, lte: weekEnd } } }),
+    prisma.course.findMany({
+      where: { branchId },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        _count: { select: { batches: true } },
+        enrollments: { where: { student: { user: { isActive: true } } }, select: { studentId: true } },
+      },
+    }),
+  ]);
+
+  const lec = Object.fromEntries(byStatus.map((r) => [r.status, r._count._all]));
+  const st = Object.fromEntries(staffToday.map((r) => [r.status, r._count._all]));
+  const present = st.PRESENT || 0;
+  const onLeave = st.ONLEAVE || 0;
+  return {
+    branch,
+    counts: { faculty, staff, students, batches },
+    today: {
+      date: iso(todayDate),
+      conducted: lec.CONDUCTED || 0,
+      cancelled: lec.CANCELLED || 0,
+      preCancelled: lec.MISSED || 0,
+      staffPresent: present,
+      staffOnLeave: onLeave,
+      staffNotMarked: Math.max(staff - present - onLeave, 0),
+    },
+    week: { from: iso(weekStart), to: iso(weekEnd), tests: weekTests },
+    courses: courses.map((c) => ({
+      id: c.id,
+      name: c.name,
+      batches: c._count.batches,
+      students: new Set(c.enrollments.map((e) => e.studentId)).size,
+    })),
   };
 };
 
@@ -723,6 +800,7 @@ module.exports = {
   makeBrancheAdmin,
   getAllUser,
   dashboardSummary,
+  branchDashboardSummary,
   branchDashboard,
   updateUser,
   deleteUser,

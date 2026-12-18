@@ -1,6 +1,6 @@
 "use client";
 import StatCard from "../layout/StatCard";
-import { Building2, CalendarCheck, CalendarDays, Clock, LogIn, LogOut, Timer, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarDays, Clock, Timer, Wallet } from "lucide-react";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { Button } from "../ui/button";
@@ -125,6 +125,19 @@ const StaffMain = () => {
     setRecentAttendance(recentAttendanceData);
   }, [staffData]);
 
+  // this month's numbers (Indian time)
+  const ymOf = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7);
+  const thisMonth = ymOf(new Date());
+  const monthAtt = (staffData?.staffAttendances || []).filter((a) => ymOf(a.date) === thisMonth);
+  const presentDays = monthAtt.filter((a) => a.status !== "ONLEAVE").length;
+  const leaveDays = monthAtt.filter((a) => a.status === "ONLEAVE").length;
+  const lateDays = monthAtt.filter((a) => a.isLate).length;
+  const todayText = !todayAtt
+    ? "Not marked yet"
+    : todayAtt.status === "ONLEAVE"
+      ? "On leave"
+      : `In ${formatTime(todayAtt.actualInTime)}`;
+
   const monlist = [
     "January",
     "Feburary",
@@ -148,48 +161,37 @@ const StaffMain = () => {
         </div>
 
         <div className="w-full xl:w-[98%] flex-1 mx-auto flex flex-col gap-4 overflow-auto xl:overflow-hidden px-1">
-          {/* <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"> */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Date Of Joined" icon={CalendarDays} tone="slate">
-              {formatDate(staffData?.createdAt)}
+            <StatCard label="Today" icon={CalendarCheck} tone={todayAtt ? "green" : "slate"}>
+              <span className="text-lg">{todayText}</span>
             </StatCard>
 
-            <StatCard label="InTime" icon={LogIn}>
-              {formatTime(staffData?.shiftStartTime)}
-            </StatCard>
-
-            <StatCard label="OutTime" icon={LogOut}>
-              {formatTime(staffData?.shiftEndTime)}
-            </StatCard>
-
-            <StatCard label="Today OverTime Pay" icon={Wallet} tone="green">
-              ₹{todayAtt?.overtimePay || 0}
+            <StatCard label="Shift" icon={Clock}>
+              <span className="text-lg">
+                {formatTime(staffData?.shiftStartTime)} - {formatTime(staffData?.shiftEndTime)}
+              </span>
             </StatCard>
           </div>
 
-          {/* <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"> */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Days Present" icon={CalendarCheck}>
-              {staffData?.staffAttendances?.length || 0}
+            <StatCard label="Days present" icon={CalendarCheck} tone="green">
+              {presentDays}
+              <span className="block text-xs font-normal text-slate-500">This month</span>
             </StatCard>
 
-            {/* <StatCard label="Days Absent" icon={CalendarDays}>
-              2
-            </StatCard> */}
-
-            <StatCard label="Late Days" icon={Clock} tone="red">
-              {staffData?.staffAttendances?.filter((att) => att.isLate)
-                  .length || 0}
+            <StatCard label="Leave days" icon={CalendarDays} tone="slate">
+              {leaveDays}
+              <span className="block text-xs font-normal text-slate-500">This month</span>
             </StatCard>
 
-            <StatCard label="OverTime(This month)" icon={Timer} tone="gold">
-              {overtime > 60
-                  ? `${(overtime / 60).toFixed(2)}Hrs`
-                  : `${overtime}min`}{" "}
+            <StatCard label="Late days" icon={Timer} tone="gold">
+              {lateDays}
+              <span className="block text-xs font-normal text-slate-500">This month</span>
             </StatCard>
 
-            <StatCard label="Branch" icon={Building2} tone="slate">
-              {staffData.branch?.name}
+            <StatCard label="Overtime" icon={Wallet} tone="gold">
+              {overtime > 60 ? `${(overtime / 60).toFixed(2)} hrs` : `${overtime || 0} min`}
+              <span className="block text-xs font-normal text-slate-500">This month</span>
             </StatCard>
           </div>
 

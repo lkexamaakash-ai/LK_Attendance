@@ -39,6 +39,13 @@ router.get(
   userController.DashboardSummary
 )
 
+router.get(
+  "/dashboard/branch-summary",
+  protect,
+  requireRole("BRANCH_ADMIN"),
+  userController.BranchDashboardSummary
+)
+
 router.get("/role/dash",protect,userController.userDashboardData)
 
 // my own profile (any role except student); must come before the "/:id" routes

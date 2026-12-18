@@ -158,6 +158,15 @@ const DashboardSummary = async (req, res) => {
   }
 };
 
+const BranchDashboardSummary = async (req, res) => {
+  try {
+    const data = await branchDashboardSummary(req.user.id);
+    return res.json({ success: true, data });
+  } catch (err) {
+    res.status(err.message === "Access Denied" ? 403 : 400).json({ success: false, message: err.message });
+  }
+};
+
 const userDashboardData = async (req, res) => {
   try {
     const { branchId, userId } = req.query;
@@ -290,6 +299,7 @@ module.exports = {
   AllUser,
   DashboardData,
   DashboardSummary,
+  BranchDashboardSummary,
   update,
   remove,
   userDashboardData,
