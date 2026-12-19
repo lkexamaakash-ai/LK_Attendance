@@ -8,6 +8,7 @@ const {
   getAllUser,
   branchDashboard,
   dashboardSummary,
+  branchDashboardSummary,
   updateUser,
   deleteUser,
   userDashboard,
