@@ -295,9 +295,13 @@ const updateAttendanceService = async ({
   let late = calc.isLate;
   let totalPenalties = Math.floor(calc.totalPenalty);
 
-  if (!isLate) {
+  // The admin can untick "late" to waive the fixed late penalty. Only the fixed penalty that really was in the
+  // calculation is removed (nothing for an on-time day or a leave day), and the total never goes below 0.
+  // If isLate is not sent at all, nothing is waived.
+  const waiveLate = isLate === false || isLate === "false";
+  if (waiveLate) {
     late = false;
-    totalPenalties = Math.floor(calc.totalPenalty - 50);
+    totalPenalties = Math.max(0, Math.floor(calc.totalPenalty - calc.fixedPenalty));
   }
 
   return await prisma.staffAttendance.update({
