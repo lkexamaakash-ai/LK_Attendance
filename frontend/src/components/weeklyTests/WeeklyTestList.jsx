@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChartLine, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -117,7 +117,10 @@ const WeeklyTestList = ({ role, basePath }) => {
               ))}
             </select>
           )}
-          <Button className="ml-auto cursor-pointer" onClick={() => setForm({})}>
+          <Button variant="outline" className="ml-auto cursor-pointer" onClick={() => router.push(`${basePath}/report`)}>
+            <ChartLine className="size-4" /> Report
+          </Button>
+          <Button className="cursor-pointer" onClick={() => setForm({})}>
             <Plus className="size-4" /> New test
           </Button>
         </div>

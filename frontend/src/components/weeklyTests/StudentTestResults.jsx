@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
 import { api, errorText, formatDate } from "../students/shared";
+import TrendChart from "./TrendChart";
 
 // Weekly test results of one student, for the admin's view of the profile.
 // A branch admin gets only the tests of their own branch (the server decides that).
@@ -33,6 +34,16 @@ const StudentTestResults = ({ studentId }) => {
       ) : data.tests.length === 0 ? (
         <EmptyState message="No test results yet" />
       ) : (
+        <>
+        {data.tests.filter((t) => t.percentage !== null).length > 1 && (
+          <div className="mb-4">
+            <TrendChart
+              labels={[...data.tests].reverse().map((t) => t.name)}
+              series={[{ name: "Marks (%)", color: "#7a1f3d", points: [...data.tests].reverse().map((t) => t.percentage) }]}
+              height={150}
+            />
+          </div>
+        )}
         <div className="max-h-72 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-stone-50 text-xs text-slate-500">
@@ -67,6 +78,7 @@ const StudentTestResults = ({ studentId }) => {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

@@ -24,4 +24,7 @@ const saveResults = handle((req) => service.saveResults(req.user.id, req.params.
 const markMessage = handle((req) => service.markMessage(req.user.id, req.params.id, req.body));
 const forStudent = handle((req) => service.forStudent(req.user.id, req.params.studentId));
 
-module.exports = { filters, list, create, update, remove, sheet, saveResults, markMessage, forStudent };
+const report = handle((req) => service.report(req.user.id, req.query));
+const mine = handle((req) => service.mine(req.user.id));
+
+module.exports = { report, mine, filters, list, create, update, remove, sheet, saveResults, markMessage, forStudent };

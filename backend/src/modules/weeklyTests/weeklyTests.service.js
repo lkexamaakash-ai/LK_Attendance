@@ -418,4 +418,131 @@ const forStudent = async (userId, studentId) => {
   };
 };
 
-module.exports = { filters, list, create, update, remove, getSheet, saveResults, markMessage, forStudent };
+// ---------- report: ranking, trend and low performers of a course (or one batch) ----------
+const pct = (marks, max) => Math.round((marks / max) * 1000) / 10;
+const avg = (list) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : null);
+
+// competition ranking on a number (same value, same rank); null values get no rank
+const rankBy = (rows, key) => {
+  const values = rows.filter((r) => r[key] !== null).map((r) => r[key]);
+  const ranks = new Map();
+  for (const r of rows) if (r[key] !== null) ranks.set(r, 1 + values.filter((v) => v > r[key]).length);
+  return ranks;
+};
+
+const report = async (userId, query) => {
+  const actor = await getActor(userId);
+  const course = await loadCourse(actor, query.courseId);
+  const threshold = query.threshold !== undefined && query.threshold !== "" ? Number(query.threshold) : 40;
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) throw new HttpError(400, "Low-performance limit must be between 0 and 100");
+
+  const where = { courseId: course.id };
+  if (query.batchId) where.batchId = checkBatch(course, query.batchId);
+  const dateFilter = {};
+  if (query.from) dateFilter.gte = toDate(query.from, "from");
+  if (query.to) dateFilter.lte = toDate(query.to, "to");
+  if (Object.keys(dateFilter).length) where.testDate = dateFilter;
+
+  const tests = await prisma.weeklyTest.findMany({
+    where,
+    include: { results: { select: { studentId: true, status: true, marks: true } } },
+    orderBy: [{ testDate: "asc" }, { id: "asc" }],
+    take: 60,
+  });
+  const students = await enrolledStudents(course.id);
+
+  const rows = students.map((s) => {
+    const scores = tests.map((t) => {
+      const r = t.results.find((x) => x.studentId === s.id);
+      if (!r) return { testId: t.id, status: null, marks: null, pct: null };
+      const scored = r.status === "PRESENT" && r.marks !== null;
+      return { testId: t.id, status: r.status, marks: r.marks, pct: scored ? pct(r.marks, t.maxMarks) : null };
+    });
+    const percentages = scores.filter((x) => x.pct !== null).map((x) => x.pct);
+    return {
+      id: s.id,
+      name: s.name,
+      phoneNumber: s.phoneNumber,
+      parentPhoneNumber: s.parentPhoneNumber,
+      avgPct: avg(percentages),
+      attended: scores.filter((x) => x.status === "PRESENT").length,
+      absent: scores.filter((x) => x.status === "ABSENT").length,
+      scores,
+    };
+  });
+
+  const ranks = rankBy(rows, "avgPct");
+  const ranked = rows
+    .map((r) => ({ ...r, rank: ranks.get(r) || null, lowPerformance: r.avgPct !== null && r.avgPct < threshold }))
+    .sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name));
+
+  return {
+    course: { id: course.id, name: course.name },
+    threshold,
+    tests: tests.map((t) => {
+      const scored = t.results.filter((r) => r.status === "PRESENT" && r.marks !== null);
+      return {
+        id: t.id,
+        name: t.name,
+        testDate: t.testDate,
+        maxMarks: t.maxMarks,
+        averagePct: avg(scored.map((r) => pct(r.marks, t.maxMarks))),
+        present: t.results.filter((r) => r.status === "PRESENT").length,
+        absent: t.results.filter((r) => r.status === "ABSENT").length,
+      };
+    }),
+    students: ranked,
+  };
+};
+
+// ---------- a student's own results ----------
+const mine = async (userId) => {
+  const me = await prisma.user.findUnique({ where: { id: Number(userId) }, select: { role: true, isActive: true } });
+  if (!me || !me.isActive || me.role !== "STUDENT") throw new HttpError(403, "Access Denied");
+  const student = await prisma.student.findUnique({ where: { userId: Number(userId) }, select: { id: true } });
+  if (!student) throw new HttpError(404, "Student not found");
+
+  const own = await prisma.weeklyTestResult.findMany({
+    where: { studentId: student.id },
+    include: { test: { include: testInclude } },
+    orderBy: [{ test: { testDate: "asc" } }, { id: "asc" }],
+  });
+  const testIds = own.map((r) => r.testId);
+  const everyone = testIds.length
+    ? await prisma.weeklyTestResult.findMany({
+        where: { testId: { in: testIds }, status: "PRESENT", marks: { not: null } },
+        select: { testId: true, marks: true },
+      })
+    : [];
+
+  const tests = own.map((r) => {
+    const peers = everyone.filter((x) => x.testId === r.testId).map((x) => x.marks);
+    const scored = r.status === "PRESENT" && r.marks !== null;
+    return {
+      testId: r.test.id,
+      name: r.test.name,
+      testDate: r.test.testDate,
+      course: r.test.course.name,
+      batch: r.test.batch ? r.test.batch.name : null,
+      maxMarks: r.test.maxMarks,
+      status: r.status,
+      marks: r.marks,
+      percentage: scored ? pct(r.marks, r.test.maxMarks) : null,
+      classAveragePct: peers.length ? avg(peers.map((m) => pct(m, r.test.maxMarks))) : null,
+      rank: scored ? 1 + peers.filter((m) => m > r.marks).length : null,
+      outOf: peers.length,
+    };
+  });
+  const scoredTests = tests.filter((t) => t.percentage !== null);
+  return {
+    tests,
+    summary: {
+      total: tests.length,
+      present: tests.filter((t) => t.status === "PRESENT").length,
+      absent: tests.filter((t) => t.status === "ABSENT").length,
+      averagePercentage: avg(scoredTests.map((t) => t.percentage)),
+    },
+  };
+};
+
+module.exports = { filters, list, create, update, remove, getSheet, saveResults, markMessage, forStudent, report, mine };
