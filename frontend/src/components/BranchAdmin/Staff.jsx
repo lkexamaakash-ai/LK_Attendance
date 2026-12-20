@@ -2,6 +2,7 @@
 import { useManagement } from "@/context/ManagementContext";
 import React, { useEffect, useState } from "react";
 import WhatsAppButton from "../layout/WhatsAppButton";
+import SearchBox, { matchesSearch } from "../layout/SearchBox";
 
 const Staff = () => {
   const staffHeaders = [
@@ -20,6 +21,8 @@ const Staff = () => {
   const { fetchUser } = useManagement();
 
   const [staffData, setStaffData] = useState([]);
+  const [q, setQ] = useState("");
+  const visibleStaff = staffData.filter((u) => matchesSearch(u, q));
 
   const getCurrentMonthRange = () => {
     const now = new Date();
@@ -103,6 +106,7 @@ const Staff = () => {
     <>
       <div className="h-[91%] bg-white m-2 rounded-xl border border-stone-200 shadow-sm p-4 py-6 flex flex-wrap gap-5 flex-col items-center">
         <div className="w-full h-[99%] overflow-auto xl:overflow-x-hidden">
+          <SearchBox value={q} onChange={setQ} className="mb-3" />
           <ul
             className="grid grid-cols-[100px_250px_150px_150px_140px_140px_160px_140px_120px_120px]
           px-4 py-3 xl:grid-cols-10   font-semibold rounded-lg border border-maroon-100 bg-maroon-50 text-maroon-800 text-center "
@@ -112,7 +116,8 @@ const Staff = () => {
             ))}
           </ul>
 
-          {staffData.map((staff, i) => {
+          {q && visibleStaff.length === 0 && <p className="p-4 text-center text-sm text-slate-500">No staff match your search</p>}
+          {visibleStaff.map((staff, i) => {
             const stats = getStaffStats(staff.staffAttendances);
             return (
               <ul

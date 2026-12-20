@@ -262,6 +262,47 @@ const updateLecture = async (
     }
   }
 
+  // A lecture's subject always belongs to its batch. Moving a lecture to another batch is only allowed while
+  // it has no attendance (otherwise its past would change branch/course), and the faculty must teach in that branch.
+  if ((batchId !== undefined && batchId !== null) || (subjectId !== undefined && subjectId !== null)) {
+    const current = await prisma.lectureSchedule.findUnique({
+      where: { id },
+      select: {
+        batchId: true,
+        subjectId: true,
+        facultyId: true,
+        batch: { select: { course: { select: { branchId: true } } } },
+        _count: { select: { attendance: true } },
+      },
+    });
+    if (current) {
+      const targetBatchId = batchId !== undefined && batchId !== null ? Number(batchId) : current.batchId;
+      const targetSubjectId = subjectId !== undefined && subjectId !== null ? Number(subjectId) : current.subjectId;
+      const subject = await prisma.subject.findUnique({ where: { id: targetSubjectId }, select: { batchId: true } });
+      if (!subject || subject.batchId !== targetBatchId) {
+        throw new Error("The subject does not belong to the chosen batch. Please choose the subject again.");
+      }
+      if (targetBatchId !== current.batchId) {
+        if (current._count.attendance > 0) {
+          throw new Error("This lecture already has attendance, so it cannot be moved to another batch.");
+        }
+        const newBatch = await prisma.batch.findUnique({
+          where: { id: targetBatchId },
+          select: { course: { select: { branchId: true } } },
+        });
+        if (!newBatch) throw new Error("Batch not found");
+        const branchId = newBatch.course.branchId;
+        if (branchId !== current.batch.course.branchId) {
+          const teaches = await prisma.facultyBranch.findFirst({
+            where: { facultyId: current.facultyId, branchId },
+            select: { id: true },
+          });
+          if (!teaches) throw new Error("This faculty does not teach in that branch. Use Change Faculty first.");
+        }
+      }
+    }
+  }
+
   return await prisma.lectureSchedule.update({
     where: { id },
     data: {

@@ -219,6 +219,8 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
   };
 
   const handleEdit = async () => {
+    if (!bat) return toast.error("Please choose the batch");
+    if (!sub) return toast.error("Please choose the subject");
     try {
       let tok = JSON.parse(localStorage.getItem("user"));
       let token = tok.data.token;
@@ -229,6 +231,7 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
         {
           facultyId: fac,
           subjectId: sub,
+          batchId: bat,
           branchId: Branc,
           StartDate: startDate,
           startTime: combineDateTimeToISO(startDate, intime),
@@ -463,7 +466,15 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
 
                 <div className="flex gap-2 ">
                   <Label>Branch:</Label>
-                  <Select value={Branc} onValueChange={(v) => setBranc(v)}>
+                  <Select
+                    value={Branc}
+                    onValueChange={(v) => {
+                      setBranc(v);
+                      setCourseId(null);
+                      setBat("");
+                      setSub("");
+                    }}
+                  >
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={`Branch`} />
                     </SelectTrigger>
@@ -481,7 +492,11 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
                   <Label>Course:</Label>
                   <Select
                     value={courseId}
-                    onValueChange={(v) => setCourseId(v)}
+                    onValueChange={(v) => {
+                      setCourseId(v);
+                      setBat("");
+                      setSub("");
+                    }}
                   >
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={`Course`} />
@@ -498,7 +513,13 @@ const LectureModal = ({ open, setOpen, type, lec, refetch, reset }) => {
 
                 <div className="flex gap-2 ">
                   <Label>Batch:</Label>
-                  <Select value={bat} onValueChange={(v) => setBat(v)}>
+                  <Select
+                    value={bat}
+                    onValueChange={(v) => {
+                      setBat(v);
+                      setSub("");
+                    }}
+                  >
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={`Batch`} />
                     </SelectTrigger>

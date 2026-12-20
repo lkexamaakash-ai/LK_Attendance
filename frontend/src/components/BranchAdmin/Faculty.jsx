@@ -4,6 +4,7 @@ import { Button } from "../ui/button";
 import ActionButton from "../superAdmin/ActionButton";
 import { useManagement } from "@/context/ManagementContext";
 import WhatsAppButton from "../layout/WhatsAppButton";
+import SearchBox, { matchesSearch } from "../layout/SearchBox";
 
 const Faculty = () => {
   const [openFaculty, setOpenFaculty] = useState(null);
@@ -42,6 +43,8 @@ const Faculty = () => {
   ];
 
   const [users, setUsers] = useState([]);
+  const [q, setQ] = useState("");
+  const visibleUsers = users.filter((u) => matchesSearch(u, q));
 
   const { fetchUser } = useManagement();
   const [penalty, setPenalty] = useState(null);
@@ -112,13 +115,15 @@ const Faculty = () => {
   return (
     <div className="h-[91%] bg-white m-2 rounded-xl border border-stone-200 shadow-sm p-4 py-6 flex flex-wrap gap-5 flex-col items-center ">
       <div className="w-full h-full overflow-auto xl:overflow-x-hidden ">
+        <SearchBox value={q} onChange={setQ} className="mb-3" />
         <ul className="grid grid-cols-[60px_180px_220px_200px_140px_140px_120px_140px_150px] xl:grid-cols-8 px-4 py-3   font-semibold rounded-lg border border-maroon-100 bg-maroon-50 text-maroon-800 text-center">
           {lists.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
 
-        {users.map((user, index) => {
+        {q && visibleUsers.length === 0 && <p className="p-4 text-center text-sm text-slate-500">No faculty match your search</p>}
+        {visibleUsers.map((user, index) => {
           const penalty = getPenaltyCount(user);
           const stats = getLectureAttendanceStats(user.lectures);
           return (

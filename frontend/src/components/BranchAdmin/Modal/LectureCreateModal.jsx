@@ -214,6 +214,8 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
   };
 
   const handleEdit = async () => {
+    if (!batchId) return toast.error("Please choose the batch");
+    if (!subjectId) return toast.error("Please choose the subject");
     try {
       let tok = JSON.parse(localStorage.getItem("user"));
       let token = tok.data.token;
@@ -424,7 +426,13 @@ const LectureCreateModal = ({ open, setOpen, lec, type, refetch, reset }) => {
 
                 <div>
                   <Label>Batch:</Label>
-                  <Select value={batchId} onValueChange={(v) => setBatchId(v)}>
+                  <Select
+                    value={batchId}
+                    onValueChange={(v) => {
+                      setBatchId(v);
+                      setSubjectId(null); // the subject belongs to the batch, so it has to be chosen again
+                    }}
+                  >
                     <SelectTrigger className={`w-full`}>
                       <SelectValue placeholder={`Batch`} />
                     </SelectTrigger>
