@@ -56,6 +56,7 @@ model User {
   student                Student?
   studentAttendanceMarked StudentAttendance[]    @relation("StudentAttendanceMarkedBy")
   weeklyTestsCreated      WeeklyTest[]           @relation("WeeklyTestCreatedBy")
+  feePaymentsReceived     FeePayment[]           @relation("FeePaymentReceivedBy")
 }
 
 model Subject {
@@ -300,6 +301,7 @@ model Enrollment {
   createdAt DateTime @default(now())
   student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id])
+  feePlan   StudentFeePlan?
 
   @@unique([studentId, courseId])
   @@index([studentId])
@@ -392,4 +394,44 @@ model WeeklyTestResult {
 
   @@unique([testId, studentId])
   @@index([studentId])
+}
+
+// Fees: a plan per enrollment (student + course) with installments (due dates) and the payments received.
+model StudentFeePlan {
+  id             Int              @id @default(autoincrement())
+  enrollmentId   Int              @unique
+  totalFee       Float
+  lastReminderAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  enrollment     Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  installments   FeeInstallment[]
+  payments       FeePayment[]
+}
+
+model FeeInstallment {
+  id        Int            @id @default(autoincrement())
+  planId    Int
+  amount    Float
+  dueDate   DateTime       @db.Date
+  createdAt DateTime       @default(now())
+  plan      StudentFeePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+}
+
+model FeePayment {
+  id           Int            @id @default(autoincrement())
+  planId       Int
+  amount       Float
+  paidOn       DateTime       @db.Date
+  mode         String         @default("CASH")
+  note         String?
+  receivedById Int
+  createdAt    DateTime       @default(now())
+  plan         StudentFeePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  receivedBy   User           @relation("FeePaymentReceivedBy", fields: [receivedById], references: [id])
+
+  @@index([planId])
+  @@index([paidOn])
 }
