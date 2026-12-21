@@ -11,6 +11,11 @@ import {
 } from "../ui/select";
 import axios from "axios";
 import { mainRoute } from "../apiroute";
+import { Button } from "../ui/button";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
+import { getAuth } from "../students/shared";
+import { downloadStatementPdf, loadStatement } from "../salary/statement";
 
 const StaffSalary = () => {
   const list = [
@@ -260,11 +265,30 @@ const StaffSalary = () => {
     0,
   );
 
+  // the salary statement of the chosen month, as a PDF
+  const downloadStatement = async () => {
+    const { user } = getAuth();
+    try {
+      const statement = await loadStatement({ kind: "staff", userId: user.id, month: selectedMonth + 1, year: selectYear });
+      await downloadStatementPdf(statement, {
+        name: user.name,
+        role: "Staff",
+        phone: user.phoneNumber,
+        branch: user.branch?.name,
+      });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not make the statement");
+    }
+  };
+
   return (
     <>
       <div className="h-full bg-white m-2 gap-2 rounded-xl border border-stone-200 shadow-sm flex flex-col overflow-hidden p-5">
         {/* Filters */}
         <div className="w-full flex justify-end p-2 gap-2">
+          <Button variant="outline" className="mr-auto cursor-pointer" onClick={downloadStatement}>
+            <Download className="size-4" /> Salary statement (PDF)
+          </Button>
           <Label htmlFor="month" className="uppercase">
             SortBy:
           </Label>
