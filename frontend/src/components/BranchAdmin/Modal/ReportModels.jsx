@@ -174,7 +174,7 @@ const ReportModels = ({ open, setOpen, user, setUser }) => {
 
     const conductedLectures =
       faculty?.lectures?.reduce(
-        (sum, lec) => sum + (lec?.attendance?.length || 0),
+        (sum, lec) => sum + (lec?.attendance?.filter((a) => a.status === "CONDUCTED").length || 0),
         0,
       ) || 0;
 

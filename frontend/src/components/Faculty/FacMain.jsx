@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
 import StatCard from "../layout/StatCard";
 import { api, errorText, getAuth } from "../students/shared";
+import { groupLectures, SubjectCards } from "../report/LectureProgress";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -125,40 +126,32 @@ const FacMain = () => {
       ) : todays.length === 0 ? (
         <EmptyState message="No lecture is scheduled for you today" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-stone-200">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="bg-maroon-50 text-maroon-800">
-              <tr>
-                {["Time", "Subject", "Batch", "Branch", "Status"].map((h) => (
-                  <th key={h} className="px-4 py-2.5 font-semibold">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {todays.map((l) => {
-                const st = STATUS[l.status] || STATUS.PENDING;
-                return (
-                  <tr key={l.id} className="border-t border-stone-100">
-                    <td className="whitespace-nowrap px-4 py-2.5">
-                      {formatTime(l.startTime)} - {formatTime(l.endTime)}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{l.subject?.name}</td>
-                    <td className="px-4 py-2.5 text-slate-600">
-                      {l.batch?.name}
-                      <span className="block text-xs text-slate-500">{l.batch?.course?.name}</span>
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-600">{l.batch?.course?.branch?.name}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.text}</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {todays.map((l) => {
+            const st = STATUS[l.status] || STATUS.PENDING;
+            return (
+              <div key={l.id} className="rounded-xl border border-stone-200 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-maroon-800">
+                    {formatTime(l.startTime)} - {formatTime(l.endTime)}
+                  </p>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.text}</span>
+                </div>
+                <p className="mt-2 text-lg font-semibold text-slate-900">{l.subject?.name}</p>
+                <p className="text-sm text-slate-600">
+                  {l.batch?.name} · {l.batch?.course?.name} · {l.batch?.course?.branch?.name}
+                </p>
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      {!loading && (
+        <>
+          <h3 className="mb-3 mt-6 text-sm font-semibold text-slate-800">My subjects</h3>
+          <SubjectCards groups={groupLectures(lectures)} />
+        </>
       )}
     </div>
   );

@@ -13,6 +13,8 @@ import { useManagement } from "@/context/ManagementContext";
 import ReportModels from "./Models/ReportModels";
 import RepModal from "./Models/RepModal";
 
+import FacultyLectureProgress from "../report/LectureProgress";
+
 const Report = () => {
   const [user, setUser] = useState({});
   const [open, setOpen] = useState(false);
@@ -20,18 +22,6 @@ const Report = () => {
   const [branch, setBranch] = useState([]);
   const [bran, setBran] = useState(null);
   const [repMo, setRepMo] = useState(false);
-
-  const facultyReportHeaders = [
-    "id",
-    "Faculty Name",
-    "Detail",
-    "Lectures Done",
-    "Remaining Lectures",
-    // "Late",
-    // "Early",
-    // "Both",
-    // "Total Penalty",
-  ];
 
   const getCurrentMonthRange = () => {
     const now = new Date();
@@ -141,53 +131,6 @@ const Report = () => {
     "Total Penalty",
   ];
 
-  const [openFaculty, setOpenFaculty] = useState(null);
-
-  const getLectureAttendanceStats = (lectures) => {
-    let totalScheduled = 0;
-    let conducted = 0;
-
-    const batchMap = {};
-
-    lectures.forEach((lec) => {
-      const branchId = lec?.batch?.course?.branchId;
-
-      if (bran && branchId !== Number(bran)) {
-        return;
-      }
-
-      const subjectName = lec?.subject?.name;
-      const batchName = lec?.batch?.name;
-      const courseName = lec?.batch?.course?.name;
-
-      const key = `${courseName}-${batchName}-${subjectName}`;
-
-      if (!batchMap[key]) {
-        batchMap[key] = {
-          subject: subjectName,
-          batch: batchName,
-          course: courseName,
-          total: lec.TotalScheduled || 0,
-          done: 0,
-        };
-      }
-
-      totalScheduled += lec.TotalScheduled || 0;
-
-      lec.attendance.forEach(() => {
-        batchMap[key].done += 1;
-        conducted += 1;
-      });
-    });
-
-    return {
-      totalScheduled,
-      conducted,
-      remaining: totalScheduled - conducted,
-      batches: Object.values(batchMap), // ✅ nested rows
-    };
-  };
-
   return (
     <>
       <div className=" rounded-xl border border-stone-200 shadow-sm h-[91%] bg-white m-2 overflow-hidden p-4">
@@ -270,84 +213,15 @@ const Report = () => {
           </div>
         )}
         {role === "FACULTY" && (
-          <div className=" h-[94%] w-full overflow-auto">
-            <div className="sticky top-0 bg-white">
-              <ul
-                className="grid grid-cols-[60px_180px_140px_140px_140px]
-              xl:grid-cols-5 px-4 py-3   font-semibold rounded-lg border border-maroon-100 bg-maroon-50 text-maroon-800 text-center"
-              >
-                {facultyReportHeaders.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            {facultyReportData.map((staff, index) => {
-              const stats = getLectureAttendanceStats(staff.lectures);
-              return (
-                <div key={index}>
-                  {/* Main Faculty Row */}
-                  <ul
-                    onClick={() => {
-                      setOpen(true);
-                      setUser(staff);
-                    }}
-                    className="grid grid-cols-[60px_180px_140px_140px_140px]
-                    xl:grid-cols-5 px-4 py-3 border-b text-center items-center hover:bg-gray-50"
-                  >
-                    <li>{index + 1}</li>
-                    <li>{staff.name}</li>
-
-                    <li>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpenFaculty(openFaculty === index ? null : index);
-                        }}
-                      >
-                        {openFaculty === index ? "Hide" : "View"}
-                      </Button>
-                    </li>
-
-                    <li>{stats.conducted}</li>
-                    <li>{stats.remaining}</li>
-                  </ul>
-
-                  {/* Nested Breakdown */}
-                  {openFaculty === index && (
-                    <div className="bg-gray-50 border rounded p-3 mx-6 mb-2">
-                      <table className="w-full text-sm border">
-                        <thead className="bg-gray-200">
-                          <tr>
-                            <th>Course</th>
-                            <th>Batch</th>
-                            <th>Subject</th>
-                            <th>Total</th>
-                            <th>Done</th>
-                            <th>Remaining</th>
-                          </tr>
-                        </thead>
-
-                        <tbody>
-                          {stats.batches.map((b, i) => (
-                            <tr key={i} className="border-t text-center">
-                              <td>{b.course}</td>
-                              <td>{b.batch}</td>
-                              <td>{b.subject}</td>
-                              <td>{b.total}</td>
-                              <td>{b.done}</td>
-                              <td>{b.total - b.done}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="h-[92%] w-full overflow-y-auto">
+            <FacultyLectureProgress
+              faculty={facultyReportData}
+              branchId={bran}
+              onFullDetails={(f) => {
+                setUser(f);
+                setOpen(true);
+              }}
+            />
           </div>
         )}
       </div>
