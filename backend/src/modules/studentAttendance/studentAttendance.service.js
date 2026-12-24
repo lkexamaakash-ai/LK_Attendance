@@ -444,6 +444,16 @@ const lectureReport = async (userId, query) => {
     : [];
   const byId = new Map(lectures.map((l) => [l.id, l]));
 
+  // who saved the attendance of each lecture and date (faculty, branch admin or super admin)
+  const markers = lectureIds.length
+    ? await prisma.studentAttendance.findMany({
+        where,
+        distinct: ["lectureId", "date", "markedById"],
+        select: { lectureId: true, date: true, markedBy: { select: { name: true, role: true } } },
+      })
+    : [];
+  const markerMap = new Map(markers.map((m) => [`${m.lectureId}|${isoDay(m.date)}`, m.markedBy]));
+
   const rows = new Map();
   for (const g of grouped) {
     const key = `${g.lectureId}|${isoDay(g.date)}`;
@@ -464,6 +474,7 @@ const lectureReport = async (userId, query) => {
       endTime: r.lecture.endTime,
       subject: r.lecture.subject?.name,
       faculty: r.lecture.faculty?.name,
+      markedBy: markerMap.get(`${r.lectureId}|${r.date}`) || null,
       batch: r.lecture.batch.name,
       course: r.lecture.course.name,
       branch: r.lecture.branch?.name,

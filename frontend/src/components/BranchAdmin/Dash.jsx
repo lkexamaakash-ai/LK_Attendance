@@ -13,6 +13,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import StatCard from "../layout/StatCard";
 import { api, errorText, formatDate } from "../students/shared";
+import TodayAttendanceNotice from "./TodayAttendanceNotice";
 
 const Heading = ({ children, note }) => (
   <div className="mb-3 mt-6 flex flex-wrap items-baseline gap-2">
@@ -36,6 +37,8 @@ const Dash = () => {
   return (
     <div className="m-2 h-[91%] overflow-y-auto rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6">
       {data?.branch && <h2 className="mb-4 text-xl font-semibold text-maroon-800">{data.branch.name}</h2>}
+
+      <TodayAttendanceNotice />
 
       <div className="grid w-full grid-cols-1 content-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Students" icon={Users} tone="slate">
