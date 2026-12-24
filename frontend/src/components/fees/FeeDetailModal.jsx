@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Field, ModalShell, api, dateInput, errorText, formatDate, inputClass } from "../students/shared";
@@ -41,6 +41,12 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
     setTotal(d.totalFee ? String(d.totalFee) : "");
     setRows(d.installments.length ? d.installments.map((i) => ({ amount: String(i.amount), dueDate: dateInput(i.dueDate) })) : []);
     setMode("plan");
+  };
+
+  // with a single installment, its amount follows the total
+  const changeTotal = (value) => {
+    setTotal(value);
+    setRows((p) => (p.length === 1 ? [{ ...p[0], amount: value }] : p));
   };
 
   const run = async (fn, okText) => {
@@ -109,15 +115,22 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
                   <p className="font-semibold text-maroon-800">{v}</p>
                 </div>
               ))}
-              <span className={`ml-auto rounded-full px-2.5 py-1 text-xs font-medium ${st.cls}`}>{st.text}</span>
+              <div className="ml-auto flex items-center gap-2">
+                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${st.cls}`}>{st.text}</span>
+                {mode !== "plan" && (
+                  <Button type="button" variant="outline" className="cursor-pointer" onClick={startPlanEdit}>
+                    <Pencil className="size-3.5" /> Edit fee
+                  </Button>
+                )}
+              </div>
             </div>
 
             {mode === "plan" ? (
               <div className="rounded-xl border border-maroon-100 p-4">
-                <h4 className="mb-3 font-semibold text-slate-900">{d.status === "NOT_SET" ? "Set the fee" : "Change the fee plan"}</h4>
+                <h4 className="mb-3 font-semibold text-slate-900">{d.status === "NOT_SET" ? "Set the fee" : "Edit fee"}</h4>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Total fee (₹)">
-                    <input className={inputClass} value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
+                    <input className={inputClass} value={total} onChange={(e) => changeTotal(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
                   </Field>
                   <div className="flex items-end gap-2">
                     <Field label="Installments">
@@ -189,12 +202,7 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
             ) : (
               <>
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h4 className="font-semibold text-slate-900">Installments</h4>
-                    <button onClick={startPlanEdit} className="cursor-pointer text-xs font-medium text-maroon-700 hover:underline">
-                      Change plan
-                    </button>
-                  </div>
+                  <h4 className="mb-2 font-semibold text-slate-900">Installments</h4>
                   <div className="overflow-hidden rounded-xl border border-stone-200">
                     {d.installments.map((i) => (
                       <div key={i.id} className="flex items-center justify-between border-b border-stone-100 px-3 py-2 last:border-b-0">
