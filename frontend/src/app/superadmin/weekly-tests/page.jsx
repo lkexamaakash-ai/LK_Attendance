@@ -1,5 +1,6 @@
 "use client"
 import WeeklyTestList from "@/components/weeklyTests/WeeklyTestList"
+import StudentSection from "@/components/students/StudentSection"
 import AppHeader from "@/components/layout/AppHeader"
 import Navbar from "@/components/superAdmin/Navbar"
 import React, { useState } from "react"
@@ -9,9 +10,11 @@ const Page = () => {
   return (
     <div className="h-screen w-full overflow-hidden bg-app xl:flex items-center">
       <Navbar open={open} setOpen={setOpen} />
-      <div className="h-full xl:w-[85%] overflow-hidden">
-        <AppHeader setOpen={setOpen} title="Weekly Tests" />
-        <WeeklyTestList role="SUPER_ADMIN" basePath="/superadmin/weekly-tests" />
+      <div className="flex h-full flex-col xl:w-[85%] overflow-hidden">
+        <AppHeader setOpen={setOpen} title="Students" />
+        <StudentSection root="/superadmin">
+          <WeeklyTestList role="SUPER_ADMIN" basePath="/superadmin/weekly-tests" />
+        </StudentSection>
       </div>
     </div>
   )

@@ -17,7 +17,7 @@ const AppSidebar = ({ items, open, setOpen, roleLabel }) => {
     router.replace("/login");
   };
 
-  const isActive = (link) =>
+  const matches = (link) =>
     pathname === link || (link !== rootLink && pathname.startsWith(`${link}/`));
 
   return (
@@ -62,8 +62,8 @@ const AppSidebar = ({ items, open, setOpen, roleLabel }) => {
 
         <nav className="flex-1 overflow-y-auto px-3 pb-3">
           <ul className="space-y-1">
-            {items.map(({ name, link, icon: Icon }) => {
-              const active = isActive(link);
+            {items.map(({ name, link, also = [], icon: Icon }) => {
+              const active = [link, ...also].some(matches);
               return (
                 <li key={link}>
                   <Link
