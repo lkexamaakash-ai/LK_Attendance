@@ -35,6 +35,8 @@ const JoinPage = () => {
     if (!form.courseId) return toast.error("Please choose your branch and course");
     if (!form.name.trim()) return toast.error("Please enter your name");
     if (form.phoneNumber.length !== 10) return toast.error("Phone number must be 10 digits");
+    if (form.parentPhoneNumber.length !== 10) return toast.error("Parent's phone number must be 10 digits");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return toast.error("Please enter a valid email");
     try {
       setBusy(true);
       await axios.post(url, form);
@@ -90,10 +92,10 @@ const JoinPage = () => {
             <Field label="Your phone number *">
               <input className={inputClass} value={form.phoneNumber} onChange={set("phoneNumber", digits)} inputMode="numeric" />
             </Field>
-            <Field label="Parent's phone number">
+            <Field label="Parent's phone number *">
               <input className={inputClass} value={form.parentPhoneNumber} onChange={set("parentPhoneNumber", digits)} inputMode="numeric" />
             </Field>
-            <Field label="Email">
+            <Field label="Email *">
               <input type="email" className={inputClass} value={form.email} onChange={set("email")} maxLength={150} />
             </Field>
             <Field label="Address">

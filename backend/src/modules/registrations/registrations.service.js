@@ -73,10 +73,11 @@ const submit = async (body) => {
   const details = {
     name,
     phoneNumber: phone(body.phoneNumber, "Phone number"),
-    parentPhoneNumber: body.parentPhoneNumber ? phone(body.parentPhoneNumber, "Parent's phone number") : null,
+    parentPhoneNumber: phone(body.parentPhoneNumber, "Parent's phone number"),
     email: text(body.email, 150),
     address: text(body.address, 300),
   };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email || "")) throw new HttpError(400, "Please enter a valid email");
   const pending = await prisma.studentRegistration.count({ where: { status: "PENDING" } });
   if (pending >= MAX_PENDING) throw new HttpError(429, "Registration cannot take more forms right now");
 
