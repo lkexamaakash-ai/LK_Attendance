@@ -26,7 +26,7 @@ const FeeList = ({ role }) => {
   const [filters, setFilters] = useState({ branches: [], courses: [] });
   const [branchId, setBranchId] = useState("");
   const [courseId, setCourseId] = useState("");
-  const [status, setStatus] = useState("due");
+  const [status, setStatus] = useState(""); // all students, so a new one shows at once
   const [q, setQ] = useState("");
   const [query, setQuery] = useState(""); // q, after a short wait
   const [page, setPage] = useState(1);

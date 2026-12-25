@@ -151,11 +151,13 @@ const list = async (userId, query) => {
   if (["PENDING", "OVERDUE", "PAID", "NOT_SET"].includes(status)) rows = rows.filter((r) => r.status === status);
   else if (status === "DUE") rows = rows.filter((r) => r.status === "PENDING" || r.status === "OVERDUE");
 
-  // overdue first, then the nearest due date, then paid / not set
+  // "All" and "Fee not set": newest admission first. Other filters: overdue first, then the nearest due date.
+  const newestFirst = !status || status === "NOT_SET";
   const order = { OVERDUE: 0, PENDING: 1, NOT_SET: 2, PAID: 3 };
-  rows.sort(
-    (a, b) =>
-      order[a.status] - order[b.status] ||
+  rows.sort((a, b) =>
+    newestFirst
+      ? b.enrollmentId - a.enrollmentId
+      : order[a.status] - order[b.status] ||
       (a.nextDue ? a.nextDue.getTime() : Infinity) - (b.nextDue ? b.nextDue.getTime() : Infinity) ||
       a.student.name.localeCompare(b.student.name),
   );
