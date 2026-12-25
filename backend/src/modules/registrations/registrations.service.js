@@ -11,7 +11,7 @@ class HttpError extends Error {
   }
 }
 
-const MAX_PENDING_PER_LINK = 2000; // stops a leaked link from filling the database
+const MAX_PENDING = 3000; // stops misuse of the public form from filling the database
 
 const getAdmin = async (userId) => {
   const me = await prisma.user.findUnique({
@@ -32,20 +32,27 @@ const courseMap = async (me) => {
   return new Map(courses.map((c) => [c.id, c]));
 };
 
-// ---------- public form ----------
-const openLink = async (token) => {
-  const link = await prisma.registrationLink.findUnique({ where: { token: String(token) } });
-  if (!link || !link.isActive) throw new HttpError(404, "This registration link is closed or not valid");
-  return link;
+// ---------- public form (one common link) ----------
+// Each course has one RegistrationLink row (made when first needed). isActive=false means closed.
+const closedCourseIds = async () => {
+  const closed = await prisma.registrationLink.findMany({ where: { isActive: false }, select: { courseId: true } });
+  return new Set(closed.map((l) => l.courseId));
 };
 
-const getForm = async (token) => {
-  const link = await openLink(token);
-  const course = await prisma.course.findUnique({
-    where: { id: link.courseId },
-    include: { branch: { select: { name: true } } },
+const linkFor = async (courseId, createdById = 0) =>
+  (await prisma.registrationLink.findFirst({ where: { courseId }, orderBy: { id: "asc" } })) ||
+  prisma.registrationLink.create({ data: { courseId, createdById, token: crypto.randomBytes(9).toString("base64url") } });
+
+// branches with their open courses, for the two dropdowns of the form
+const getForm = async () => {
+  const closed = await closedCourseIds();
+  const branches = await prisma.branch.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, courses: { orderBy: { name: "asc" }, select: { id: true, name: true } } },
   });
-  return { course: course.name, branch: course.branch.name };
+  return branches
+    .map((b) => ({ ...b, courses: b.courses.filter((c) => !closed.has(c.id)) }))
+    .filter((b) => b.courses.length > 0);
 };
 
 const text = (v, max) => String(v || "").trim().slice(0, max) || null;
@@ -55,69 +62,52 @@ const phone = (v, label) => {
   return p;
 };
 
-const submit = async (token, body) => {
-  const link = await openLink(token);
+const submit = async (body) => {
+  const courseId = Number(body.courseId);
+  const branches = await getForm();
+  if (!branches.some((b) => b.courses.some((c) => c.id === courseId))) {
+    throw new HttpError(400, "Please choose your branch and course");
+  }
   const name = text(body.name, 100);
   if (!name) throw new HttpError(400, "Name is required");
-  const data = {
-    linkId: link.id,
+  const details = {
     name,
     phoneNumber: phone(body.phoneNumber, "Phone number"),
     parentPhoneNumber: body.parentPhoneNumber ? phone(body.parentPhoneNumber, "Parent's phone number") : null,
     email: text(body.email, 150),
     address: text(body.address, 300),
   };
-  const pending = await prisma.studentRegistration.count({ where: { linkId: link.id, status: "PENDING" } });
-  if (pending >= MAX_PENDING_PER_LINK) throw new HttpError(429, "This link cannot take more forms right now");
+  const pending = await prisma.studentRegistration.count({ where: { status: "PENDING" } });
+  if (pending >= MAX_PENDING) throw new HttpError(429, "Registration cannot take more forms right now");
+
+  // one waiting form per phone number, so nobody can overwrite another person's details
+  const duplicate = new HttpError(409, "A form with this phone number was already submitted");
+  if (await prisma.studentRegistration.findFirst({ where: { phoneNumber: details.phoneNumber, status: "PENDING" } })) {
+    throw duplicate;
+  }
+  const link = await linkFor(courseId);
   try {
-    await prisma.studentRegistration.create({ data });
+    await prisma.studentRegistration.create({ data: { ...details, linkId: link.id } });
   } catch (err) {
-    // the same number again: keep the first form, so nobody can overwrite another person's details
     if (err.code !== "P2002") throw err;
-    throw new HttpError(409, "A form with this phone number was already submitted");
+    throw duplicate;
   }
   return { submitted: true };
 };
 
-// ---------- links ----------
-const shapeLink = (l, courses) => ({
-  id: l.id,
-  token: l.token,
-  isActive: l.isActive,
-  course: courses.get(l.courseId)?.name,
-  branch: courses.get(l.courseId)?.branch.name,
-});
-
-const listLinks = async (userId) => {
+// ---------- open / close (a branch admin: only the courses of their branch) ----------
+const getStatus = async (userId) => {
   const courses = await courseMap(await getAdmin(userId));
-  const links = await prisma.registrationLink.findMany({
-    where: { courseId: { in: [...courses.keys()] } },
-    orderBy: { id: "desc" },
-  });
-  return links.map((l) => shapeLink(l, courses));
+  const closed = await closedCourseIds();
+  return { isOpen: [...courses.keys()].some((id) => !closed.has(id)) };
 };
 
-// one link per course: making it again returns (and reopens) the same one
-const createLink = async (userId, courseId) => {
+const setStatus = async (userId, isOpen) => {
   const me = await getAdmin(userId);
-  const courses = await courseMap(me);
-  const id = Number(courseId);
-  if (!courses.has(id)) throw new HttpError(400, "Please choose a course");
-  const old = await prisma.registrationLink.findFirst({ where: { courseId: id } });
-  const link = old
-    ? await prisma.registrationLink.update({ where: { id: old.id }, data: { isActive: true } })
-    : await prisma.registrationLink.create({
-        data: { courseId: id, createdById: me.id, token: crypto.randomBytes(9).toString("base64url") },
-      });
-  return shapeLink(link, courses);
-};
-
-const setLink = async (userId, linkId, isActive) => {
-  const courses = await courseMap(await getAdmin(userId));
-  const link = await prisma.registrationLink.findUnique({ where: { id: Number(linkId) } });
-  if (!link || !courses.has(link.courseId)) throw new HttpError(404, "Link not found");
-  const saved = await prisma.registrationLink.update({ where: { id: link.id }, data: { isActive: Boolean(isActive) } });
-  return shapeLink(saved, courses);
+  const ids = [...(await courseMap(me)).keys()];
+  for (const id of ids) await linkFor(id, me.id);
+  await prisma.registrationLink.updateMany({ where: { courseId: { in: ids } }, data: { isActive: Boolean(isOpen) } });
+  return { isOpen: Boolean(isOpen) };
 };
 
 // ---------- approval ----------
@@ -209,4 +199,4 @@ const reject = async (userId, ids) => {
   return { rejected: count };
 };
 
-module.exports = { getForm, submit, listLinks, createLink, setLink, listPending, approve, reject };
+module.exports = { getForm, submit, getStatus, setStatus, listPending, approve, reject };

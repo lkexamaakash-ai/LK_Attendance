@@ -17,14 +17,13 @@ const handle = (fn) => async (req, res) => {
   }
 };
 
-// Public: the form a student opens from the shared link (no login)
-router.get("/form/:token", handle((req) => service.getForm(req.params.token)));
-router.post("/form/:token", handle((req) => service.submit(req.params.token, req.body || {})));
+// Public: the one common form (no login)
+router.get("/form", handle(() => service.getForm()));
+router.post("/form", handle((req) => service.submit(req.body || {})));
 
 // Admins (a branch admin: own branch only)
-router.get("/links", protect, admins, handle((req) => service.listLinks(req.user.id)));
-router.post("/links", protect, admins, handle((req) => service.createLink(req.user.id, req.body.courseId)));
-router.put("/links/:id", protect, admins, handle((req) => service.setLink(req.user.id, req.params.id, req.body.isActive)));
+router.get("/status", protect, admins, handle((req) => service.getStatus(req.user.id)));
+router.put("/status", protect, admins, handle((req) => service.setStatus(req.user.id, req.body.isOpen)));
 router.get("/", protect, admins, handle((req) => service.listPending(req.user.id)));
 router.post("/approve", protect, admins, handle((req) => service.approve(req.user.id, req.body.ids)));
 router.post("/reject", protect, admins, handle((req) => service.reject(req.user.id, req.body.ids)));

@@ -4,18 +4,17 @@ import QRCode from "qrcode";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
-import { api, errorText, inputClass } from "./shared";
+import { api, errorText } from "./shared";
 
-const urlOf = (link) => `${window.location.origin}/join/${link.token}`;
+const joinUrl = () => `${window.location.origin}/join`;
 
-// Registration links of the courses, and the submitted forms waiting for approval.
+// The common registration link, and the submitted forms waiting for approval.
 const Registrations = () => {
-  const [branches, setBranches] = useState([]);
-  const [courseId, setCourseId] = useState("");
-  const [links, setLinks] = useState([]);
+  const [url, setUrl] = useState("");
+  const [isOpen, setIsOpen] = useState(null);
   const [rows, setRows] = useState(null);
   const [picked, setPicked] = useState(new Set());
-  const [qr, setQr] = useState(null); // { id, image }
+  const [qr, setQr] = useState(""); // image of the QR code
   const [busy, setBusy] = useState(false);
 
   const fail = (err) => toast.error(errorText(err, "Something went wrong"));
@@ -29,45 +28,35 @@ const Registrations = () => {
     }
   }, []);
 
-  const loadLinks = () => api("get", "registrations/links").then(({ data }) => setLinks(data.data)).catch(fail);
-
   useEffect(() => {
-    api("get", "students/options").then(({ data }) => setBranches(data.data)).catch(fail);
-    loadLinks();
+    api("get", "registrations/status")
+      .then(({ data }) => {
+        setUrl(joinUrl());
+        setIsOpen(data.data.isOpen);
+      })
+      .catch(fail);
     loadRows();
     const timer = setInterval(loadRows, 30 * 1000); // new forms appear by themselves
     return () => clearInterval(timer);
   }, [loadRows]);
 
-  const createLink = async () => {
-    if (!courseId) return toast.error("Please choose a course");
+  const toggleOpen = async () => {
+    if (isOpen && !window.confirm("Close registration? Students will not be able to submit the form.")) return;
     try {
-      await api("post", "registrations/links", { courseId: Number(courseId) });
-      await loadLinks();
+      const { data } = await api("put", "registrations/status", { isOpen: !isOpen });
+      setIsOpen(data.data.isOpen);
     } catch (err) {
       fail(err);
     }
   };
 
-  const toggleLink = async (l) => {
-    try {
-      await api("put", `registrations/links/${l.id}`, { isActive: !l.isActive });
-      await loadLinks();
-    } catch (err) {
-      fail(err);
-    }
-  };
-
-  const copy = (l) =>
+  const copy = () =>
     navigator.clipboard
-      .writeText(urlOf(l))
+      .writeText(url)
       .then(() => toast.success("Link copied"))
       .catch(() => toast.error("Could not copy. Please select the link and copy it."));
 
-  const showQr = async (l) => {
-    if (qr?.id === l.id) return setQr(null);
-    setQr({ id: l.id, image: await QRCode.toDataURL(urlOf(l), { width: 260, margin: 2 }) });
-  };
+  const showQr = async () => setQr(qr ? "" : await QRCode.toDataURL(url, { width: 260, margin: 2 }));
 
   const list = rows || [];
   const selected = list.filter((r) => picked.has(r.id)); // forms that are still waiting
@@ -106,54 +95,31 @@ const Registrations = () => {
 
   return (
     <div className="m-2 h-[91%] space-y-5 overflow-y-auto rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-800">Registration links</h3>
-        <div className="flex flex-wrap gap-2">
-          <select className={`${inputClass} !w-72 max-w-full`} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
-            <option value="">Select course</option>
-            {branches.map((b) => (
-              <optgroup key={b.id} label={b.name}>
-                {b.courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {b.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <Button className="cursor-pointer" onClick={createLink}>
-            Create link
-          </Button>
-        </div>
-
-        {links.map((l) => (
-          <div key={l.id} className="rounded-lg border border-stone-200 p-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-medium text-slate-900">
-                  {l.course} · {l.branch}
-                  {!l.isActive && <span className="ml-2 text-xs text-red-700">Closed</span>}
-                </p>
-                <p className="break-all text-xs text-slate-500">{urlOf(l)}</p>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => copy(l)}>
-                  Copy
-                </Button>
-                <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => showQr(l)}>
-                  QR code
-                </Button>
-                <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => toggleLink(l)}>
-                  {l.isActive ? "Close link" : "Open link"}
-                </Button>
-              </div>
-            </div>
-            {qr?.id === l.id && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qr.image} alt={`QR code for ${l.course}`} className="mx-auto mt-2" />
-            )}
+      <section className="rounded-lg border border-stone-200 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium text-slate-900">
+              Registration link (same for every branch and course)
+              {isOpen === false && <span className="ml-2 text-xs text-red-700">Closed</span>}
+            </p>
+            <p className="break-all text-xs text-slate-500">{url}</p>
           </div>
-        ))}
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" className="cursor-pointer" disabled={!url} onClick={copy}>
+              Copy
+            </Button>
+            <Button size="sm" variant="outline" className="cursor-pointer" disabled={!url} onClick={showQr}>
+              QR code
+            </Button>
+            <Button size="sm" variant="outline" className="cursor-pointer" disabled={isOpen === null} onClick={toggleOpen}>
+              {isOpen === false ? "Open registration" : "Close registration"}
+            </Button>
+          </div>
+        </div>
+        {qr && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={qr} alt="QR code of the registration link" className="mx-auto mt-2" />
+        )}
       </section>
 
       <section className="space-y-3">
