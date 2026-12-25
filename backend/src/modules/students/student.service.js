@@ -635,6 +635,8 @@ const deleteMany = async (userId, input) => {
 };
 
 module.exports = {
+  createOne,
+  getDefaultPassword,
   HttpError,
   deleteMany,
   listStudentIds,

@@ -6,6 +6,7 @@ import React from "react";
 // Everything about students in one place, for super admin and branch admin.
 const tabs = [
   { name: "All Students", path: "/students" },
+  { name: "New Registrations", path: "/students/registrations" },
   { name: "Attendance", path: "/students/attendance" },
   { name: "Attendance Report", path: "/students/attendance-report" },
   { name: "Weekly Tests", path: "/weekly-tests" },

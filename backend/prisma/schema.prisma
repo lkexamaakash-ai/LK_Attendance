@@ -435,3 +435,32 @@ model FeePayment {
   @@index([planId])
   @@index([paidOn])
 }
+
+// Self-registration (see student_registrations.sql). Plain ids, so no other model changes.
+model RegistrationLink {
+  id            Int                   @id @default(autoincrement())
+  token         String                @unique
+  courseId      Int
+  isActive      Boolean               @default(true)
+  createdById   Int
+  createdAt     DateTime              @default(now())
+  registrations StudentRegistration[]
+}
+
+model StudentRegistration {
+  id                Int              @id @default(autoincrement())
+  linkId            Int
+  name              String
+  phoneNumber       String
+  parentPhoneNumber String?
+  email             String?
+  address           String?
+  status            String           @default("PENDING")
+  studentId         Int?
+  reviewedById      Int?
+  reviewedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  link              RegistrationLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@unique([linkId, phoneNumber])
+}

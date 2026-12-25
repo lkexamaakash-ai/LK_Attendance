@@ -67,6 +67,7 @@ app.use("/api/report", generateReportRoute);
 app.use("/api/students", studentRoute);
 app.use("/api/weeklyTests", weeklyTestsRoute);
 app.use("/api/fees", feesRoute);
+app.use("/api/registrations", require("./modules/registrations/registrations.route"));
 app.use("/api/studentAttendance", studentAttendanceRoute);
 
 app.get("/", (req, res) => {
