@@ -103,7 +103,7 @@ const FeeDetailModal = ({ enrollmentId, canEdit, onClose, onChanged }) => {
   const st = d ? STATUS[d.status] : null;
 
   return (
-    <ModalShell title="Fee" subtitle={d ? `${d.student.name} · ${d.course.name} · ${d.branch.name}` : ""} onClose={onClose}>
+    <ModalShell wide title="Fee" subtitle={d ? `${d.student.name} · ${d.course.name} · ${d.branch.name}` : ""} onClose={onClose}>
       <div className="space-y-5 overflow-y-auto px-6 py-5 text-sm text-slate-700">
         {!d ? (
           <p className="text-slate-500">Loading...</p>
@@ -134,11 +134,11 @@ const FeeDetailModal = ({ enrollmentId, canEdit, onClose, onChanged }) => {
             {mode === "plan" ? (
               <div className="rounded-xl border border-maroon-100 p-4">
                 <h4 className="mb-3 font-semibold text-slate-900">{d.status === "NOT_SET" ? "Set the fee" : "Edit fee"}</h4>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Total fee (₹)">
+                <div className="flex flex-wrap items-end gap-3">
+                  <Field label="Total fee (₹)" className="min-w-48 flex-1">
                     <input className={inputClass} value={total} onChange={(e) => changeTotal(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
                   </Field>
-                  <div className="flex items-end gap-2">
+                  <div className="flex flex-wrap items-end gap-2">
                     <Field label="Installments">
                       <input className={`${inputClass} w-20`} value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" />
                     </Field>
