@@ -250,6 +250,27 @@ const savePlan = async (userId, enrollmentId, body) => {
   return getOne(userId, enrollmentId);
 };
 
+// Removes the whole fee of one course: installments and payments go with the plan (cascade).
+const deletePlan = async (userId, enrollmentId) => {
+  const actor = await getActor(userId);
+  const e = await loadEnrollment(actor, enrollmentId);
+  if (!e.feePlan) throw new HttpError(404, "No fee is set for this student");
+  const payments = await prisma.feePayment.findMany({
+    where: { planId: e.feePlan.id },
+    select: { amount: true, paidOn: true, mode: true, note: true, receivedById: true },
+  });
+  await prisma.studentFeePlan.delete({ where: { id: e.feePlan.id } });
+  await createAuditLog({
+    userId: actor.id,
+    action: "DELETE",
+    entity: "StudentFeePlan",
+    entityId: e.feePlan.id,
+    oldData: { totalFee: e.feePlan.totalFee, payments },
+    description: `${actor.name} deleted the fee of ${e.student.user.name} (${e.course.name}), total ${e.feePlan.totalFee} with ${payments.length} payment(s)`,
+  });
+  return getOne(userId, enrollmentId);
+};
+
 // ---------- payments ----------
 const addPayment = async (userId, enrollmentId, body) => {
   const actor = await getActor(userId);
@@ -314,4 +335,4 @@ const markReminder = async (userId, enrollmentId) => {
   return saved;
 };
 
-module.exports = { list, getOne, savePlan, addPayment, deletePayment, markReminder, computePlan };
+module.exports = { list, getOne, savePlan, deletePlan, addPayment, deletePayment, markReminder, computePlan };

@@ -16,6 +16,7 @@ module.exports = {
   list: handle((req) => service.list(req.user.id, req.query)),
   getOne: handle((req) => service.getOne(req.user.id, req.params.enrollmentId)),
   savePlan: handle((req) => service.savePlan(req.user.id, req.params.enrollmentId, req.body)),
+  deletePlan: handle((req) => service.deletePlan(req.user.id, req.params.enrollmentId)),
   addPayment: handle((req) => service.addPayment(req.user.id, req.params.enrollmentId, req.body), 201),
   deletePayment: handle((req) => service.deletePayment(req.user.id, req.params.paymentId)),
   markReminder: handle((req) => service.markReminder(req.user.id, req.params.enrollmentId)),

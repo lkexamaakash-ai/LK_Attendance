@@ -9,7 +9,7 @@ import { STATUS, rupees, splitInstallments, todayDateInput } from "./feeUtils";
 const MODES = ["CASH", "UPI", "BANK", "CHEQUE", "OTHER"];
 
 // One student's fee of one course: the plan (total and installments), the payments, and adding a payment.
-const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
+const FeeDetailModal = ({ enrollmentId, canEdit, onClose, onChanged }) => {
   const [d, setD] = useState(null);
   const [mode, setMode] = useState(null); // "plan" while the plan is being edited
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
 
   const apply = (data) => {
     setD(data);
-    if (data.status === "NOT_SET") setMode("plan");
+    if (canEdit && data.status === "NOT_SET") setMode("plan");
   };
 
   useEffect(() => {
@@ -93,6 +93,12 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
     await run(() => api("delete", `fees/payments/${p.id}`), "Payment removed");
   };
 
+  const removeFee = async () => {
+    if (!window.confirm(`Delete the fee of ${d.student.name} (${d.course.name})? All installments and ${d.payments.length} payment(s) will be removed. This cannot be undone.`)) return;
+    const ok = await run(() => api("delete", `fees/enrollment/${enrollmentId}/plan`), "Fee deleted");
+    if (ok) onClose();
+  };
+
   const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
   const st = d ? STATUS[d.status] : null;
 
@@ -117,7 +123,7 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
               ))}
               <div className="ml-auto flex items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${st.cls}`}>{st.text}</span>
-                {mode !== "plan" && (
+                {canEdit && mode !== "plan" && (
                   <Button type="button" variant="outline" className="cursor-pointer" onClick={startPlanEdit}>
                     <Pencil className="size-3.5" /> Edit fee
                   </Button>
@@ -221,7 +227,7 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
                   </div>
                 </div>
 
-                {d.pending > 0 && (
+                {canEdit && d.pending > 0 && (
                   <div className="rounded-xl border border-stone-200 p-4">
                     <h4 className="mb-3 font-semibold text-slate-900">Add a payment</h4>
                     <div className="grid gap-3 sm:grid-cols-4">
@@ -270,14 +276,22 @@ const FeeDetailModal = ({ enrollmentId, onClose, onChanged }) => {
                               {p.note ? ` · ${p.note}` : ""}
                             </span>
                           </span>
-                          <button title="Remove" onClick={() => removePayment(p)} className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
-                            <Trash2 className="size-4" />
-                          </button>
+                          {canEdit && (
+                            <button title="Remove" onClick={() => removePayment(p)} className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                              <Trash2 className="size-4" />
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
+
+                {canEdit && d.status !== "NOT_SET" && (
+                  <Button type="button" variant="outline" className="cursor-pointer border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={removeFee} disabled={busy}>
+                    <Trash2 className="size-4" /> Delete fee
+                  </Button>
+                )}
               </>
             )}
           </>

@@ -213,7 +213,7 @@ const FeeList = ({ role }) => {
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => setOpen(r.enrollmentId)}>
-                          {r.status === "NOT_SET" ? "Set fee" : "Manage"}
+                          {!isSuper ? "View" : r.status === "NOT_SET" ? "Set fee" : "Manage"}
                         </Button>
                       </td>
                     </tr>
@@ -239,7 +239,7 @@ const FeeList = ({ role }) => {
         )}
       </div>
 
-      {open && <FeeDetailModal enrollmentId={open} onClose={() => setOpen(null)} onChanged={load} />}
+      {open && <FeeDetailModal enrollmentId={open} canEdit={isSuper} onClose={() => setOpen(null)} onChanged={load} />}
     </>
   );
 };
