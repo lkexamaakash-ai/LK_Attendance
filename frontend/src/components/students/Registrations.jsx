@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import EmptyState from "../layout/EmptyState";
-import { api, errorText } from "./shared";
+import { api, errorText, inputClass } from "./shared";
 
 const joinUrl = () => `${window.location.origin}/join`;
 
@@ -58,7 +58,20 @@ const Registrations = () => {
 
   const showQr = async () => setQr(qr ? "" : await QRCode.toDataURL(url, { width: 260, margin: 2 }));
 
-  const list = rows || [];
+  const [branch, setBranch] = useState("");
+  const [course, setCourse] = useState("");
+  const [search, setSearch] = useState("");
+
+  const all = rows || [];
+  const countBy = (items, key) =>
+    [...items.reduce((m, r) => m.set(r[key], (m.get(r[key]) || 0) + 1), new Map())].sort((a, b) => a[0].localeCompare(b[0]));
+  const inBranch = all.filter((r) => !branch || r.branch === branch);
+  const q = search.trim().toLowerCase();
+  // what the filters show; selecting and approving work only on these
+  const list = inBranch.filter(
+    (r) => (!course || r.course === course) && (!q || r.name.toLowerCase().includes(q) || r.phoneNumber.includes(q))
+  );
+  const resetPicked = () => setPicked(new Set());
   const selected = list.filter((r) => picked.has(r.id)); // forms that are still waiting
   const allPicked = list.length > 0 && selected.length === list.length;
 
@@ -124,22 +137,67 @@ const Registrations = () => {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="mr-auto text-sm font-semibold text-slate-800">Waiting for approval ({list.length})</h3>
+          <h3 className="mr-auto text-sm font-semibold text-slate-800">Waiting for approval ({list.length === all.length ? all.length : `${list.length} of ${all.length}`})</h3>
           <Button size="sm" className="cursor-pointer" disabled={busy || !selected.length} onClick={() => act("approve", selected)}>
             Approve selected ({selected.length})
           </Button>
           <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy || !list.length} onClick={() => act("approve", list)}>
-            Approve all
+            Approve all ({list.length})
           </Button>
           <Button size="sm" variant="outline" className="cursor-pointer text-red-600" disabled={busy || !selected.length} onClick={() => act("reject", selected)}>
             Reject selected
           </Button>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Branch"
+            className={`${inputClass} !w-52`}
+            value={branch}
+            onChange={(e) => {
+              setBranch(e.target.value);
+              setCourse("");
+              resetPicked();
+            }}
+          >
+            <option value="">All branches ({all.length})</option>
+            {countBy(all, "branch").map(([name, n]) => (
+              <option key={name} value={name}>
+                {name} ({n})
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Course"
+            className={`${inputClass} !w-72 max-w-full`}
+            value={course}
+            onChange={(e) => {
+              setCourse(e.target.value);
+              resetPicked();
+            }}
+          >
+            <option value="">All courses ({inBranch.length})</option>
+            {countBy(inBranch, "course").map(([name, n]) => (
+              <option key={name} value={name}>
+                {name} ({n})
+              </option>
+            ))}
+          </select>
+          <input
+            className={`${inputClass} !w-64 max-w-full`}
+            placeholder="Search name or phone"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              resetPicked();
+            }}
+          />
+        </div>
+
         {!rows ? (
           <p className="text-sm text-slate-500">Loading...</p>
         ) : !list.length ? (
-          <EmptyState message="No new registrations" />
+          <EmptyState message={all.length ? "No forms match these filters" : "No new registrations"} />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-stone-200">
             <table className="w-full min-w-[760px] text-left text-sm">
