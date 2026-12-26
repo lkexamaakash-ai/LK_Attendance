@@ -31,6 +31,13 @@ router.get(
     subjectController.listSubjectsByfaculty
 )
 
+router.put(
+    "/:id",
+    protect,
+    requireRole("SUPER_ADMIN","BRANCH_ADMIN"),
+    subjectController.update
+)
+
 router.delete(
     "/:id",
     protect,

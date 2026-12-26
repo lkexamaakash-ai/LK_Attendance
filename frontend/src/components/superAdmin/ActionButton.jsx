@@ -18,6 +18,7 @@ const ActionButton = ({
   setChangePass,
   onComplete,
   onReopen,
+  onEdit,
   onChangeFaculty,
 }) => {
   const [open, setOpen] = useState(false);
@@ -115,6 +116,18 @@ const ActionButton = ({
               <CheckCircle2 size={15} /> Complete
             </button>
           )}
+          {onEdit && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onEdit(user);
+              }}
+              className={itemClass}
+            >
+              <Pencil size={15} /> Edit
+            </button>
+          )}
+
           {onReopen && user.completedAt && (
             <button
               onClick={() => {

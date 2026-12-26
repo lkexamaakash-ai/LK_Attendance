@@ -8,7 +8,10 @@ import SubjectModel from "./Models/SubjectModel";
 import axios from "axios";
 import { mainRoute } from "../apiroute";
 
+import EditSubjectModal from "../subjects/EditSubjectModal";
+
 const SubjectManagement = () => {
+  const [editing, setEditing] = useState(null);
   const [open, setOpen] = useState(false);
   const [subjectData, setSubjectData] = useState([]);
   const [type, setType] = useState(false);
@@ -99,6 +102,7 @@ const SubjectManagement = () => {
                   <ActionButton
                     user={sub}
                     edit={false}
+                    onEdit={setEditing}
                     // needed={true}
                     setOp={setOpen}
                     setUs={setSubject}
@@ -112,6 +116,7 @@ const SubjectManagement = () => {
           )}
         </div>
       </div>
+      {editing && <EditSubjectModal subject={editing} onClose={() => setEditing(null)} onSaved={fetchSubject} />}
       <SubjectModel
         subject={subjec}
         open={open}

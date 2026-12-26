@@ -83,6 +83,15 @@ const listSubjectsByfaculty = async (req, res) => {
     });
   }
 };
+const update = async (req, res) => {
+  try {
+    const data = await subjectService.updateSubject(req.user.id, Number(req.params.id), req.body || {});
+    res.json({ success: true, message: "Subject updated successfully", data });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 const remove = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -105,5 +114,6 @@ module.exports = {
   getAll,
   assignSubjectToFaculty,
   listSubjectsByfaculty,
+  update,
   remove,
 };
