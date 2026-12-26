@@ -9,7 +9,7 @@ import { api, errorText, inputClass } from "./shared";
 const joinUrl = () => `${window.location.origin}/join`;
 
 // The common registration link, and the submitted forms waiting for approval.
-const Registrations = () => {
+const Registrations = ({ canShare }) => { // only the super admin gets the link
   const [url, setUrl] = useState("");
   const [isOpen, setIsOpen] = useState(null);
   const [rows, setRows] = useState(null);
@@ -29,8 +29,9 @@ const Registrations = () => {
   }, []);
 
   useEffect(() => {
-    api("get", "registrations/status")
-      .then(({ data }) => {
+    if (canShare)
+      api("get", "registrations/status")
+        .then(({ data }) => {
         setUrl(joinUrl());
         setIsOpen(data.data.isOpen);
       })
@@ -38,7 +39,7 @@ const Registrations = () => {
     loadRows();
     const timer = setInterval(loadRows, 30 * 1000); // new forms appear by themselves
     return () => clearInterval(timer);
-  }, [loadRows]);
+  }, [loadRows, canShare]);
 
   const toggleOpen = async () => {
     if (isOpen && !window.confirm("Close registration? Students will not be able to submit the form.")) return;
@@ -108,6 +109,7 @@ const Registrations = () => {
 
   return (
     <div className="m-2 h-[91%] space-y-5 overflow-y-auto rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      {canShare && (
       <section className="rounded-lg border border-stone-200 p-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -134,6 +136,7 @@ const Registrations = () => {
           <img src={qr} alt="QR code of the registration link" className="mx-auto mt-2" />
         )}
       </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

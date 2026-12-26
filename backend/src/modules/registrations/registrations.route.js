@@ -6,6 +6,7 @@ const { requireRole } = require("../../middleware/role.middleware");
 const service = require("./registrations.service");
 
 const admins = requireRole("SUPER_ADMIN", "BRANCH_ADMIN");
+const superOnly = requireRole("SUPER_ADMIN"); // the registration link
 
 const handle = (fn) => async (req, res) => {
   try {
@@ -22,8 +23,8 @@ router.get("/form", handle(() => service.getForm()));
 router.post("/form", handle((req) => service.submit(req.body || {})));
 
 // Admins (a branch admin: own branch only)
-router.get("/status", protect, admins, handle((req) => service.getStatus(req.user.id)));
-router.put("/status", protect, admins, handle((req) => service.setStatus(req.user.id, req.body.isOpen)));
+router.get("/status", protect, superOnly, handle((req) => service.getStatus(req.user.id)));
+router.put("/status", protect, superOnly, handle((req) => service.setStatus(req.user.id, req.body.isOpen)));
 router.get("/", protect, admins, handle((req) => service.listPending(req.user.id)));
 router.post("/approve", protect, admins, handle((req) => service.approve(req.user.id, req.body.ids)));
 router.post("/reject", protect, admins, handle((req) => service.reject(req.user.id, req.body.ids)));

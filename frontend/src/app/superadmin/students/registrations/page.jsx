@@ -13,7 +13,7 @@ const Page = () => {
       <div className="flex h-full flex-col overflow-hidden xl:w-[85%]">
         <AppHeader setOpen={setOpen} title="Students" />
         <StudentSection root="/superadmin">
-          <Registrations />
+          <Registrations canShare />
         </StudentSection>
       </div>
     </div>
