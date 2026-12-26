@@ -7,7 +7,6 @@ import React from "react";
 const tabs = [
   { name: "All Students", path: "/students" },
   { name: "New Registrations", path: "/students/registrations" },
-  { name: "Attendance", path: "/students/attendance" },
   { name: "Attendance Report", path: "/students/attendance-report" },
   { name: "Weekly Tests", path: "/weekly-tests" },
   { name: "Fees", path: "/fees" },
