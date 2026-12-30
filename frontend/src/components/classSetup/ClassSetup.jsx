@@ -210,38 +210,59 @@ export default function ClassSetup() {
 
   const selected = branch?.courses.flatMap((c) => c.batches.map((b) => ({ ...b, course: c.name, act }))).find((b) => b.id === batchId);
 
+  const batchCount = branch?.courses.reduce((n, c) => n + c.batches.length, 0) ?? 0;
+
+  if (selected) {
+    return (
+      <div className="h-[calc(100%-5rem)] space-y-4 overflow-y-auto p-4">
+        <button type="button" className={btn} onClick={() => setBatchId(null)}>← All courses in {branch.name}</button>
+        <Batch key={selected.id} batch={selected} faculty={faculty} allBatches={allBatches} />
+      </div>
+    );
+  }
+
   return (
-    <div className="h-[calc(100%-5rem)] overflow-y-auto p-4">
-      <div className="grid items-start gap-4 lg:grid-cols-[270px_1fr]">
-        <aside className={`${card} space-y-3 p-3`}>
-          <select className={field} aria-label="Branch" value={branchId} onChange={(e) => { setBranchId(e.target.value); setBatchId(null); }}>
-            {tree.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          {branch?.courses.map((c) => (
-            <div key={c.id} className="border-t border-stone-100 pt-2">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-semibold text-stone-900">{c.name}</p>
-                <details className="relative">
-                  <summary className="cursor-pointer list-none rounded px-2 text-stone-500 hover:bg-stone-100" aria-label={`Actions for ${c.name}`}>⋮</summary>
-                  <div className="absolute right-0 z-20 w-40 rounded-xl border border-stone-200 bg-white py-1 text-black shadow-lg">
-                    <button type="button" className={item} onClick={async () => { const name = await popup("Course name", c.name); if (name?.trim()) act("put", `courses/${c.id}`, { name: name.trim(), branchId: branch.id }); }}>Rename course</button>
-                    <button type="button" className={`${item} text-red-700`} onClick={async () => (await popup(`Delete course ${c.name}?`)) && act("delete", `courses/${c.id}`)}>Delete course</button>
-                  </div>
-                </details>
-              </div>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {c.batches.map((b) => (
-                  <button type="button" key={b.id} aria-pressed={b.id === batchId} className={b.id === batchId ? "rounded-full bg-[#5b1a2b] px-3 py-1 text-xs font-medium text-white" : "rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700 hover:bg-stone-200"} onClick={() => setBatchId(b.id)}>{b.name}</button>
-                ))}
-                <button type="button" className="rounded-full border border-dashed border-stone-300 px-3 py-1 text-xs text-stone-500" onClick={() => add("Batch name", "batch", { courseId: c.id })}>+ Batch</button>
-              </div>
+    <div className="h-[calc(100%-5rem)] space-y-5 overflow-y-auto p-4">
+      <nav className="flex flex-wrap gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm" aria-label="Branches">
+        {tree.map((b) => (
+          <button type="button" key={b.id} aria-pressed={String(b.id) === branchId} onClick={() => setBranchId(String(b.id))} className={String(b.id) === branchId ? "rounded-xl bg-[#5b1a2b] px-4 py-2 text-sm font-semibold text-white shadow" : "rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-[#fbf1f2]"}>{b.name}</button>
+        ))}
+      </nav>
+
+      {branch && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-stone-900">{branch.name}</h2>
+            <p className="text-sm text-stone-500">{branch.courses.length} courses, {batchCount} batches</p>
+          </div>
+          <button type="button" className={main} onClick={() => add("Course name", "courses", { branchId: branch.id })}>+ New course</button>
+        </div>
+      )}
+
+      <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {branch?.courses.map((c) => (
+          <article key={c.id} className="rounded-2xl border border-t-4 border-stone-200 border-t-[#d4a843] bg-white p-4 shadow-sm transition hover:shadow-md">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fbf1f2] text-base font-bold text-[#5b1a2b]">{c.name.charAt(0)}</span>
+              <h3 className="min-w-0 flex-1 text-sm font-semibold text-stone-900">{c.name}</h3>
+              <details className="relative">
+                <summary className="cursor-pointer list-none rounded-lg px-2 text-lg text-stone-400 hover:bg-stone-100" aria-label={`Actions for ${c.name}`}>⋮</summary>
+                <div className="absolute right-0 z-20 w-40 rounded-xl border border-stone-200 bg-white py-1 text-black shadow-lg">
+                  <button type="button" className={item} onClick={async () => { const name = await popup("Course name", c.name); if (name?.trim()) act("put", `courses/${c.id}`, { name: name.trim(), branchId: branch.id }); }}>Rename course</button>
+                  <button type="button" className={`${item} text-red-700`} onClick={async () => (await popup(`Delete course ${c.name}?`)) && act("delete", `courses/${c.id}`)}>Delete course</button>
+                </div>
+              </details>
             </div>
-          ))}
-          {branch && <button type="button" className={`${main} w-full`} onClick={() => add("Course name", "courses", { branchId: branch.id })}>+ Course</button>}
-        </aside>
-        <section>
-          {selected ? <Batch key={selected.id} batch={selected} faculty={faculty} allBatches={allBatches} /> : <div className={`${card} p-10 text-center text-sm text-stone-500`}>Choose a batch on the left to see its classes.</div>}
-        </section>
+            <div className="space-y-1.5">
+              {c.batches.map((b) => (
+                <button type="button" key={b.id} onClick={() => setBatchId(b.id)} className="flex w-full items-center justify-between rounded-xl bg-stone-50 px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-[#5b1a2b] hover:text-white">
+                  {b.name}<span aria-hidden="true">→</span>
+                </button>
+              ))}
+              <button type="button" className="w-full rounded-xl border border-dashed border-stone-300 px-3 py-2 text-xs font-medium text-stone-500 hover:border-[#5b1a2b] hover:text-[#5b1a2b]" onClick={() => add("Batch name", "batch", { courseId: c.id })}>+ Add batch</button>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   );
