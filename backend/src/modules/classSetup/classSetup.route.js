@@ -61,9 +61,10 @@ router.get("/:batchId", async (req, res) => {
         faculty: { select: { id: true, name: true } },
         attendance: { where: { status: "CONDUCTED" }, select: { id: true } },
       },
-      orderBy: [{ completedAt: { sort: "asc", nulls: "first" } }, { startTime: "asc" }],
+      orderBy: { startTime: "asc" },
     });
     const empty = await prisma.subject.findMany({ where: { batchId, lectureSchedules: { none: {} } } });
+    data.sort((a, b) => Boolean(a.completedAt) - Boolean(b.completedAt)); // running first
     res.json({ success: true, data, empty });
   } catch (err) {
     res.status(400).json({ message: err.message });
