@@ -84,6 +84,12 @@ const Registrations = ({ canShare }) => { // only the super admin gets the link
     });
 
   // sent in groups of 25, so a long list does not time out
+  const [isSuper, setIsSuper] = useState(false);
+  useEffect(() => {
+    const token = JSON.parse(localStorage.getItem("user")).data.token;
+    setIsSuper(JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "SUPER_ADMIN");
+  }, []);
+
   const act = async (kind, items) => {
     const word = kind === "approve" ? "Approve" : "Reject";
     if (!window.confirm(`${word} ${items.length} form(s)?`)) return;
@@ -141,12 +147,12 @@ const Registrations = ({ canShare }) => { // only the super admin gets the link
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="mr-auto text-sm font-semibold text-slate-800">Waiting for approval ({list.length === all.length ? all.length : `${list.length} of ${all.length}`})</h3>
-          <Button size="sm" className="cursor-pointer" disabled={busy || !selected.length} onClick={() => act("approve", selected)}>
+          {isSuper && <Button size="sm" className="cursor-pointer" disabled={busy || !selected.length} onClick={() => act("approve", selected)}>
             Approve selected ({selected.length})
-          </Button>
-          <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy || !list.length} onClick={() => act("approve", list)}>
+          </Button>}
+          {isSuper && <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy || !list.length} onClick={() => act("approve", list)}>
             Approve all ({list.length})
-          </Button>
+          </Button>}
           <Button size="sm" variant="outline" className="cursor-pointer text-red-600" disabled={busy || !selected.length} onClick={() => act("reject", selected)}>
             Reject selected
           </Button>

@@ -55,11 +55,14 @@ app.use((req, res, next) => {
 });
 app.use(express.urlencoded({ extended: true }));
 
-// what a branch admin may still change: remove a faculty attendance entry, change a class's faculty, own profile
+// a branch admin cannot add people, nor add / rename / delete courses, batches and subjects
 const { readOnlyForBranchAdmin } = require("./middleware/branchAdmin.guard");
-app.use("/api/lecture", readOnlyForBranchAdmin(["DELETE", /^\/att\/\d+\/?$/], ["POST", /^\/\d+\/change-faculty\/?$/]));
-app.use("/api/users", readOnlyForBranchAdmin(["PATCH", /^\/me\/?$/]));
-app.use(["/api/branch", "/api/courses", "/api/batch", "/api/subject", "/api/students", "/api/fees", "/api/registrations", "/api/weeklyTests"], readOnlyForBranchAdmin());
+app.use("/api/students", (req, res, next) =>
+  req.method === "POST" && /^\/(bulk)?\/?$/.test(req.path) ? readOnlyForBranchAdmin()(req, res, next) : next());
+app.use("/api/registrations", (req, res, next) =>
+  /^\/approve\/?$/.test(req.path) ? readOnlyForBranchAdmin()(req, res, next) : next());
+app.use(["/api/branch", "/api/courses", "/api/batch"], readOnlyForBranchAdmin());
+app.use("/api/subject", readOnlyForBranchAdmin(["POST", /^\/assign\/?$/]));
 
 app.use("/api/auth", authRoute);
 app.use("/api/branch", branchRoute);

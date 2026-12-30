@@ -134,12 +134,14 @@ const StudentList = ({ role, basePath }) => {
               ))}
             </select>
           )}
+          {isSuper && (<>
           <Button variant="outline" className="cursor-pointer" onClick={() => setShowImport(true)}>
             <Upload className="size-4" /> Import Excel
           </Button>
           <Button className="cursor-pointer" onClick={() => setShowAdd(true)}>
             <UserPlus className="size-4" /> Add Student
           </Button>
+          </>)}
         </div>
 
         {selected.size > 0 && (

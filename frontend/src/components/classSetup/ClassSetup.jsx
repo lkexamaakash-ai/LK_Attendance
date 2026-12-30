@@ -142,15 +142,15 @@ function Batch({ batch, faculty, allBatches }) {
                 <span className="h-1.5 w-24 overflow-hidden rounded-full bg-stone-200"><span className="block h-full bg-[#d4a843]" style={{ width: `${Math.min(100, (l.attendance.length / (l.TotalScheduled || 1)) * 100)}%` }} /></span>
                 {l.attendance.length} / {l.TotalScheduled ?? "-"}
               </span>
-              <details className={`${!isSuper && l.completedAt ? "invisible " : ""}relative col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto`}>
+              <details className={`relative col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto`}>
                 <summary className="cursor-pointer list-none rounded-lg px-3 py-1 text-lg hover:bg-stone-100" aria-label={`Actions for ${l.subject.name}`}>⋮</summary>
                 <div className="absolute right-0 z-20 w-44 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
-                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => start("edit", l))}>Edit class</button>}
+                  <button type="button" className={item} onClick={(e) => menu(e, () => start("edit", l))}>Edit class</button>
                   {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => rename(l.subject))}>Rename subject</button>}
                   {!l.completedAt && <button type="button" className={item} onClick={(e) => menu(e, () => start("faculty", l))}>Change faculty</button>}
-                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => start("reset", l))}>Reset cycle</button>}
-                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, async () => (await popup(l.completedAt ? "Reopen this class?" : "Mark this class completed?")) && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>}
-                  {isSuper && <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, async () => (await popup(`Delete the ${l.subject.name} class?`)) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>}
+                  <button type="button" className={item} onClick={(e) => menu(e, () => start("reset", l))}>Reset cycle</button>
+                  <button type="button" className={item} onClick={(e) => menu(e, async () => (await popup(l.completedAt ? "Reopen this class?" : "Mark this class completed?")) && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>
+                  <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, async () => (await popup(`Delete the ${l.subject.name} class?`)) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>
                 </div>
               </details>
             </div>
