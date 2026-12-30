@@ -127,7 +127,7 @@ const updateSubject = async (userId, id, { name, facultyId }) => {
   if (facultyId !== undefined) {
     steps.push(prisma.facultySubject.deleteMany({ where: { subjectId: id } }));
     if (facultyId) {
-      steps.push(prisma.facultySubject.create({ data: { facultyId: Number(facultyId), subjectId: id, branchId } }));
+      steps.push(prisma.facultySubject.create({ data: { facultyId: Number(facultyId), subjectId: id } }));
     }
   }
   const [saved] = await prisma.$transaction(steps);

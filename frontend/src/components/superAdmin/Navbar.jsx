@@ -5,10 +5,7 @@ import AppSidebar from "../layout/AppSidebar";
 const items = [
   { name: "Dashboard", link: "/superadmin", icon: LayoutDashboard },
   { name: "Branch Management", link: "/superadmin/branchmanage", icon: Building2 },
-  { name: "Course Management", link: "/superadmin/coursemanage", icon: BookOpen },
-  { name: "Batch Management", link: "/superadmin/batchmanage", icon: Layers },
-  { name: "Subject Management", link: "/superadmin/subjectmanage", icon: Library },
-  { name: "Lecture Management", link: "/superadmin/lecturemanage", icon: Presentation },
+  { name: "Classes", link: "/superadmin/classsetup", icon: Presentation },
   { name: "Attendance", link: "/superadmin/attendance", icon: CalendarCheck },
   { name: "Students", link: "/superadmin/students", also: ["/superadmin/weekly-tests", "/superadmin/fees"], icon: Users },
   { name: "User Management", link: "/superadmin/usermanage", icon: UserCog },
