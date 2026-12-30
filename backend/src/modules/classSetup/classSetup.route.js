@@ -12,6 +12,7 @@ const checkBatch = async (userId, batchId) => {
   if (user?.role === "BRANCH_ADMIN" && user.branchId !== batch.course.branchId) {
     throw new Error("You can set up classes of your own branch only");
   }
+  return user?.role;
 };
 
 router.use(protect, requireRole("SUPER_ADMIN", "BRANCH_ADMIN"));
@@ -32,7 +33,7 @@ router.get("/tree", async (req, res) => {
 });
 
 // delete a subject that has no lectures (its faculty link goes with it)
-router.delete("/subject/:id", async (req, res) => {
+router.delete("/subject/:id", requireRole("SUPER_ADMIN"), async (req, res) => {
   try {
     const id = Number(req.params.id);
     const subject = await prisma.subject.findUnique({ where: { id }, include: { lectureSchedules: { take: 1 } } });
@@ -76,7 +77,7 @@ router.post("/", async (req, res) => {
   try {
     const batchId = Number(req.body.batchId);
     const rows = req.body.rows || [];
-    await checkBatch(req.user.id, batchId);
+    const role = await checkBatch(req.user.id, batchId);
     if (!rows.length) throw new Error("Add at least one subject");
 
     const result = await prisma.$transaction(async (tx) => {
@@ -84,6 +85,14 @@ router.post("/", async (req, res) => {
       const skipped = [];
       for (const row of rows) {
         const name = String(row.subject || "").trim();
+        // the super admin can add just the subject; faculty is assigned later
+        if (role === "SUPER_ADMIN" && name && !row.facultyId) {
+          if (!(await tx.subject.findFirst({ where: { batchId, name: { equals: name, mode: "insensitive" } } }))) {
+            await tx.subject.create({ data: { name, batchId } });
+            added++;
+          }
+          continue;
+        }
         const facultyId = Number(row.facultyId);
         const total = Number(row.total);
         const start = new Date(row.startTime);
@@ -94,9 +103,9 @@ router.post("/", async (req, res) => {
         const faculty = await tx.user.findFirst({ where: { id: facultyId, role: "FACULTY", isActive: true } });
         if (!faculty) throw new Error(`Choose an active faculty for ${name}`);
 
-        const subject =
-          (await tx.subject.findFirst({ where: { batchId, name: { equals: name, mode: "insensitive" } } })) ||
-          (await tx.subject.create({ data: { name, batchId } }));
+        let subject = await tx.subject.findFirst({ where: { batchId, name: { equals: name, mode: "insensitive" } } });
+        if (!subject && role !== "SUPER_ADMIN") throw new Error("Only the super admin can add a subject");
+        subject = subject || (await tx.subject.create({ data: { name, batchId } }));
 
         // a running class is never doubled; faculty is changed with "Change Faculty"
         if (await tx.lectureSchedule.findFirst({ where: { batchId, subjectId: subject.id, completedAt: null } })) {

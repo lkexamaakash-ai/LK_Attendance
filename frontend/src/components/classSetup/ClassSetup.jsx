@@ -42,7 +42,18 @@ const popup = (title, value) =>
     input?.select();
   });
 
+// only the super admin adds or edits courses, batches and subjects
+const useIsSuper = () => {
+  const [isSuper, setIsSuper] = useState(false);
+  useEffect(() => {
+    const token = JSON.parse(localStorage.getItem("user")).data.token;
+    setIsSuper(JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "SUPER_ADMIN");
+  }, []);
+  return isSuper;
+};
+
 function Batch({ batch, faculty, allBatches }) {
+  const isSuper = useIsSuper();
   const [classes, setClasses] = useState([]);
   const [empty, setEmpty] = useState([]);
   const [rows, setRows] = useState([]);
@@ -75,8 +86,9 @@ function Batch({ batch, faculty, allBatches }) {
   };
 
   const saveNew = async () => {
-    if (!startDate || rows.some((r) => !r.subject.trim() || !r.facultyId || !r.from || !r.to || !r.total)) return toast.error("Fill every box");
-    const res = await run("post", "class-setup", { batchId: batch.id, rows: rows.map((r) => ({ ...r, startDate, startTime: iso(startDate, r.from), endTime: iso(startDate, r.to) })) }, "Saved");
+    const full = (r) => r.facultyId && r.from && r.to && r.total;
+    if (!startDate || rows.some((r) => !r.subject.trim() || (r.facultyId ? !full(r) : !isSuper))) return toast.error("Fill every box");
+    const res = await run("post", "class-setup", { batchId: batch.id, rows: rows.map((r) => (r.facultyId ? { ...r, startDate, startTime: iso(startDate, r.from), endTime: iso(startDate, r.to) } : { subject: r.subject })) }, "Saved");
     if (!res) return;
     if (res.skipped.length) toast.info(`Already running, not changed: ${res.skipped.join(", ")}`);
     setRows([]);
@@ -106,11 +118,13 @@ function Batch({ batch, faculty, allBatches }) {
           <p className="text-xs text-stone-500">{batch.course}</p>
           <h2 className="text-lg font-semibold text-stone-900">{batch.name} batch</h2>
         </div>
+        {isSuper && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btn} onClick={async () => { const name = await popup("Batch name", batch.name); if (name?.trim()) batch.act("put", `batch/${batch.id}`, { name: name.trim(), branchId: batch.courseId }); }}>Rename batch</button>
           <button type="button" className={btn} onClick={async () => (await popup(`Delete batch ${batch.name}?`)) && batch.act("delete", `batch/${batch.id}`)}>Delete batch</button>
           <button type="button" className={main} onClick={() => setRows([...rows, blank])}>+ Add subject</button>
         </div>
+        )}
       </div>
 
       <div className={card}>
@@ -128,15 +142,15 @@ function Batch({ batch, faculty, allBatches }) {
                 <span className="h-1.5 w-24 overflow-hidden rounded-full bg-stone-200"><span className="block h-full bg-[#d4a843]" style={{ width: `${Math.min(100, (l.attendance.length / (l.TotalScheduled || 1)) * 100)}%` }} /></span>
                 {l.attendance.length} / {l.TotalScheduled ?? "-"}
               </span>
-              <details className="relative col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto">
+              <details className={`${!isSuper && l.completedAt ? "invisible " : ""}relative col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto`}>
                 <summary className="cursor-pointer list-none rounded-lg px-3 py-1 text-lg hover:bg-stone-100" aria-label={`Actions for ${l.subject.name}`}>⋮</summary>
                 <div className="absolute right-0 z-20 w-44 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
-                  <button type="button" className={item} onClick={(e) => menu(e, () => start("edit", l))}>Edit class</button>
-                  <button type="button" className={item} onClick={(e) => menu(e, () => rename(l.subject))}>Rename subject</button>
+                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => start("edit", l))}>Edit class</button>}
+                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => rename(l.subject))}>Rename subject</button>}
                   {!l.completedAt && <button type="button" className={item} onClick={(e) => menu(e, () => start("faculty", l))}>Change faculty</button>}
-                  <button type="button" className={item} onClick={(e) => menu(e, () => start("reset", l))}>Reset cycle</button>
-                  <button type="button" className={item} onClick={(e) => menu(e, async () => (await popup(l.completedAt ? "Reopen this class?" : "Mark this class completed?")) && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>
-                  <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, async () => (await popup(`Delete the ${l.subject.name} class?`)) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>
+                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, () => start("reset", l))}>Reset cycle</button>}
+                  {isSuper && <button type="button" className={item} onClick={(e) => menu(e, async () => (await popup(l.completedAt ? "Reopen this class?" : "Mark this class completed?")) && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>}
+                  {isSuper && <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, async () => (await popup(`Delete the ${l.subject.name} class?`)) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>}
                 </div>
               </details>
             </div>
@@ -157,8 +171,8 @@ function Batch({ batch, faculty, allBatches }) {
           {empty.map((s) => (
             <div key={s.id} className="flex items-center gap-2 text-sm">
               <span>{s.name} (no class yet)</span>
-              <button type="button" className={btn} onClick={() => setRows([...rows, { ...blank, subject: s.name }])}>Set class</button>
-              <button type="button" className={btn} onClick={async () => (await popup(`Delete ${s.name}?`)) && run("delete", `class-setup/subject/${s.id}`, undefined, "Deleted")}>Delete</button>
+              <button type="button" className={btn} onClick={() => setRows([...rows, { ...blank, subject: s.name }])}>Assign faculty</button>
+              {isSuper && <button type="button" className={btn} onClick={async () => (await popup(`Delete ${s.name}?`)) && run("delete", `class-setup/subject/${s.id}`, undefined, "Deleted")}>Delete</button>}
             </div>
           ))}
       {rows.length > 0 && (
@@ -166,7 +180,7 @@ function Batch({ batch, faculty, allBatches }) {
           <label className="flex items-center gap-2 text-sm font-medium text-stone-700">Start date <input type="date" className={`${field} max-w-44`} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
-              <input className={field} placeholder="Subject" aria-label="Subject" value={r.subject} onChange={(e) => edit(i, "subject", e.target.value)} />
+              <input className={field} placeholder="Subject" aria-label="Subject" readOnly={!isSuper} value={r.subject} onChange={(e) => edit(i, "subject", e.target.value)} />
               <select className={field} aria-label="Faculty" value={r.facultyId} onChange={(e) => edit(i, "facultyId", e.target.value)}><option value="">Faculty</option>{options}</select>
               <input type="time" className={field} aria-label="Start time" value={r.from} onChange={(e) => edit(i, "from", e.target.value)} />
               <input type="time" className={field} aria-label="End time" value={r.to} onChange={(e) => edit(i, "to", e.target.value)} />
@@ -178,15 +192,18 @@ function Batch({ batch, faculty, allBatches }) {
         </div>
       )}
 
+      {isSuper && (
       <select className={`${field} max-w-sm`} aria-label="Copy from another batch" value="" onChange={(e) => copyFrom(e.target.value)}>
         <option value="">Copy classes from another batch</option>
         {allBatches.filter((b) => b.id !== batch.id).map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
       </select>
+      )}
     </div>
   );
 }
 
 export default function ClassSetup() {
+  const isSuper = useIsSuper();
   const [tree, setTree] = useState([]);
   const [faculty, setFaculty] = useState([]);
   const [branchId, setBranchId] = useState("");
@@ -235,7 +252,7 @@ export default function ClassSetup() {
             <h2 className="text-xl font-semibold text-stone-900">{branch.name}</h2>
             <p className="text-sm text-stone-500">{branch.courses.length} courses, {batchCount} batches</p>
           </div>
-          <button type="button" className={main} onClick={() => add("Course name", "courses", { branchId: branch.id })}>+ New course</button>
+          {isSuper && <button type="button" className={main} onClick={() => add("Course name", "courses", { branchId: branch.id })}>+ New course</button>}
         </div>
       )}
 
@@ -245,13 +262,13 @@ export default function ClassSetup() {
             <div className="mb-3 flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fbf1f2] text-base font-bold text-[#5b1a2b]">{c.name.charAt(0)}</span>
               <h3 className="min-w-0 flex-1 text-sm font-semibold text-stone-900">{c.name}</h3>
-              <details className="relative">
+              {isSuper && <details className="relative">
                 <summary className="cursor-pointer list-none rounded-lg px-2 text-lg text-stone-400 hover:bg-stone-100" aria-label={`Actions for ${c.name}`}>⋮</summary>
                 <div className="absolute right-0 z-20 w-40 rounded-xl border border-stone-200 bg-white py-1 text-black shadow-lg">
                   <button type="button" className={item} onClick={async () => { const name = await popup("Course name", c.name); if (name?.trim()) act("put", `courses/${c.id}`, { name: name.trim(), branchId: branch.id }); }}>Rename course</button>
                   <button type="button" className={`${item} text-red-700`} onClick={async () => (await popup(`Delete course ${c.name}?`)) && act("delete", `courses/${c.id}`)}>Delete course</button>
                 </div>
-              </details>
+              </details>}
             </div>
             <div className="space-y-1.5">
               {c.batches.map((b) => (
@@ -259,7 +276,7 @@ export default function ClassSetup() {
                   {b.name}<span aria-hidden="true">→</span>
                 </button>
               ))}
-              <button type="button" className="w-full rounded-xl border border-dashed border-stone-300 px-3 py-2 text-xs font-medium text-stone-500 hover:border-[#5b1a2b] hover:text-[#5b1a2b]" onClick={() => add("Batch name", "batch", { courseId: c.id })}>+ Add batch</button>
+              {isSuper && <button type="button" className="w-full rounded-xl border border-dashed border-stone-300 px-3 py-2 text-xs font-medium text-stone-500 hover:border-[#5b1a2b] hover:text-[#5b1a2b]" onClick={() => add("Batch name", "batch", { courseId: c.id })}>+ Add batch</button>}
             </div>
           </article>
         ))}

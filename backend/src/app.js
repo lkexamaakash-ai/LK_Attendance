@@ -55,6 +55,12 @@ app.use((req, res, next) => {
 });
 app.use(express.urlencoded({ extended: true }));
 
+// what a branch admin may still change: remove a faculty attendance entry, change a class's faculty, own profile
+const { readOnlyForBranchAdmin } = require("./middleware/branchAdmin.guard");
+app.use("/api/lecture", readOnlyForBranchAdmin(["DELETE", /^\/att\/\d+\/?$/], ["POST", /^\/\d+\/change-faculty\/?$/]));
+app.use("/api/users", readOnlyForBranchAdmin(["PATCH", /^\/me\/?$/]));
+app.use(["/api/branch", "/api/courses", "/api/batch", "/api/subject", "/api/students", "/api/fees", "/api/registrations", "/api/weeklyTests"], readOnlyForBranchAdmin());
+
 app.use("/api/auth", authRoute);
 app.use("/api/branch", branchRoute);
 app.use("/api/users", userRoute);
