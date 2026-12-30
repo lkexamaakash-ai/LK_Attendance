@@ -19,6 +19,29 @@ const main = "rounded-lg bg-[#5b1a2b] px-4 py-2 text-sm font-medium text-white h
 const today = () => new Date().toLocaleDateString("en-CA");
 const fail = (e) => toast.error(e?.response?.data?.message || "Could not do that. If it has items inside, delete them first.");
 
+// in-app box instead of the browser popup. Resolves to the typed text (or true), and null on cancel
+const popup = (title, value) =>
+  new Promise((resolve) => {
+    const make = (tag, className, props) => Object.assign(document.createElement(tag), { className, ...props });
+    const box = make("dialog", "m-auto w-[min(92vw,380px)] rounded-2xl bg-white p-0 text-black shadow-2xl backdrop:bg-black/40");
+    const form = make("form", "space-y-4 p-5", { method: "dialog" });
+    const input = value === undefined ? null : make("input", field, { value, required: true, maxLength: 100 });
+    const danger = title.startsWith("Delete");
+    const cancel = make("button", btn, { type: "button", textContent: "Cancel" });
+    const ok = make("button", danger ? "rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white" : main, { textContent: danger ? "Delete" : input ? "Save" : "Yes" });
+    const bar = make("div", "flex justify-end gap-2");
+    bar.append(cancel, ok);
+    form.append(make("p", "text-base font-semibold", { textContent: title }), ...(input ? [input] : []), bar);
+    box.append(form);
+    let result = null;
+    form.onsubmit = () => { result = input ? input.value : true; };
+    cancel.onclick = () => box.close();
+    box.onclose = () => { box.remove(); resolve(result); };
+    document.body.append(box);
+    box.showModal();
+    input?.select();
+  });
+
 function Batch({ batch, faculty, allBatches }) {
   const [classes, setClasses] = useState([]);
   const [empty, setEmpty] = useState([]);
@@ -68,8 +91,8 @@ function Batch({ batch, faculty, allBatches }) {
     return run("put", `lecture/${lec.id}`, { facultyId: Number(facultyId), subjectId: lec.subjectId, batchId: batch.id, StartDate: date, startTime: iso(date, from), endTime: iso(date, to), TotalScheduled: total }, "Class updated");
   };
 
-  const rename = (s) => {
-    const name = window.prompt("Subject name", s.name);
+  const rename = async (s) => {
+    const name = await popup("Subject name", s.name);
     if (name?.trim()) run("put", `subject/${s.id}`, { name }, "Renamed");
   };
   const options = faculty.map((f) => <option key={f.id} value={f.id}>{f.name}</option>);
@@ -84,8 +107,8 @@ function Batch({ batch, faculty, allBatches }) {
           <h2 className="text-lg font-semibold text-stone-900">{batch.name} batch</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={() => { const name = window.prompt("Batch name", batch.name); if (name?.trim()) batch.act("put", `batch/${batch.id}`, { name: name.trim(), branchId: batch.courseId }); }}>Rename batch</button>
-          <button type="button" className={btn} onClick={() => window.confirm(`Delete batch ${batch.name}?`) && batch.act("delete", `batch/${batch.id}`)}>Delete batch</button>
+          <button type="button" className={btn} onClick={async () => { const name = await popup("Batch name", batch.name); if (name?.trim()) batch.act("put", `batch/${batch.id}`, { name: name.trim(), branchId: batch.courseId }); }}>Rename batch</button>
+          <button type="button" className={btn} onClick={async () => (await popup(`Delete batch ${batch.name}?`)) && batch.act("delete", `batch/${batch.id}`)}>Delete batch</button>
           <button type="button" className={main} onClick={() => setRows([...rows, blank])}>+ Add subject</button>
         </div>
       </div>
@@ -112,8 +135,8 @@ function Batch({ batch, faculty, allBatches }) {
                   <button type="button" className={item} onClick={(e) => menu(e, () => rename(l.subject))}>Rename subject</button>
                   {!l.completedAt && <button type="button" className={item} onClick={(e) => menu(e, () => start("faculty", l))}>Change faculty</button>}
                   <button type="button" className={item} onClick={(e) => menu(e, () => start("reset", l))}>Reset cycle</button>
-                  <button type="button" className={item} onClick={(e) => menu(e, () => window.confirm(l.completedAt ? "Reopen this class?" : "Mark this class completed?") && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>
-                  <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, () => window.confirm(`Delete the ${l.subject.name} class?`) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>
+                  <button type="button" className={item} onClick={(e) => menu(e, async () => (await popup(l.completedAt ? "Reopen this class?" : "Mark this class completed?")) && run("post", `lecture/${l.id}/${l.completedAt ? "reopen" : "complete"}`, {}, "Done"))}>{l.completedAt ? "Reopen" : "Mark completed"}</button>
+                  <button type="button" className={`${item} text-red-700`} onClick={(e) => menu(e, async () => (await popup(`Delete the ${l.subject.name} class?`)) && run("delete", `lecture/${l.id}`, undefined, "Deleted"))}>Delete</button>
                 </div>
               </details>
             </div>
@@ -135,7 +158,7 @@ function Batch({ batch, faculty, allBatches }) {
             <div key={s.id} className="flex items-center gap-2 text-sm">
               <span>{s.name} (no class yet)</span>
               <button type="button" className={btn} onClick={() => setRows([...rows, { ...blank, subject: s.name }])}>Set class</button>
-              <button type="button" className={btn} onClick={() => window.confirm(`Delete ${s.name}?`) && run("delete", `class-setup/subject/${s.id}`, undefined, "Deleted")}>Delete</button>
+              <button type="button" className={btn} onClick={async () => (await popup(`Delete ${s.name}?`)) && run("delete", `class-setup/subject/${s.id}`, undefined, "Deleted")}>Delete</button>
             </div>
           ))}
       {rows.length > 0 && (
@@ -178,8 +201,8 @@ export default function ClassSetup() {
   const act = async (method, path, data) => {
     try { await call(method, path, data); toast.success("Done"); load(); } catch (e) { fail(e); }
   };
-  const add = (title, path, extra) => {
-    const name = window.prompt(title);
+  const add = async (title, path, extra) => {
+    const name = await popup(title, "");
     if (name?.trim()) act("post", path, { name: name.trim(), ...extra });
   };
   const branch = tree.find((b) => String(b.id) === branchId);
@@ -201,8 +224,8 @@ export default function ClassSetup() {
                 <details className="relative">
                   <summary className="cursor-pointer list-none rounded px-2 text-stone-500 hover:bg-stone-100" aria-label={`Actions for ${c.name}`}>⋮</summary>
                   <div className="absolute right-0 z-20 w-40 rounded-xl border border-stone-200 bg-white py-1 text-black shadow-lg">
-                    <button type="button" className={item} onClick={() => { const name = window.prompt("Course name", c.name); if (name?.trim()) act("put", `courses/${c.id}`, { name: name.trim(), branchId: branch.id }); }}>Rename course</button>
-                    <button type="button" className={`${item} text-red-700`} onClick={() => window.confirm(`Delete course ${c.name}?`) && act("delete", `courses/${c.id}`)}>Delete course</button>
+                    <button type="button" className={item} onClick={async () => { const name = await popup("Course name", c.name); if (name?.trim()) act("put", `courses/${c.id}`, { name: name.trim(), branchId: branch.id }); }}>Rename course</button>
+                    <button type="button" className={`${item} text-red-700`} onClick={async () => (await popup(`Delete course ${c.name}?`)) && act("delete", `courses/${c.id}`)}>Delete course</button>
                   </div>
                 </details>
               </div>
