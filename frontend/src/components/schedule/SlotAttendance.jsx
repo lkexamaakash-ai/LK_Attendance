@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, errorText } from "../students/shared";
+import ExtraLecture from "./ExtraLecture";
 
 const field = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-black";
 const btn = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-700 hover:bg-stone-100";
@@ -9,10 +10,11 @@ const main = "rounded-lg bg-[#5b1a2b] px-4 py-2 text-sm font-medium text-white d
 const labels = { CONDUCTED: "Conducted", CANCELLED: "Cancelled", MISSED: "Pre cancelled" };
 
 // faculty attendance, marked against the day's schedule
-const SlotAttendance = ({ onBack, onOther }) => {
+const SlotAttendance = ({ onBack }) => {
   const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(null);
+  const [extra, setExtra] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -49,8 +51,9 @@ const SlotAttendance = ({ onBack, onOther }) => {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button className={btn} onClick={onBack}>Back</button>
         <input type="date" aria-label="Date" className={field} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <button className={btn} onClick={onOther}>Extra lecture</button>
+        <button className={btn} onClick={() => setExtra(true)}>Extra lecture</button>
       </div>
+      {extra && <ExtraLecture date={date} onClose={() => { setExtra(false); load(); }} />}
       {!rows.length && <p className="text-sm text-stone-500">No lectures are scheduled on this date. Add them in Schedule.</p>}
       {rows.map((r) => (
         <div key={r.id} className="mb-2 rounded-lg border border-stone-200 px-3 py-2 text-sm">

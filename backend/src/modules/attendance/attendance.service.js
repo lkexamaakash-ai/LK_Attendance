@@ -158,6 +158,7 @@ const markLectureAttendance = async ({
   status,
   date,
   comment,
+  extra,
 }) => {
   const lecture = await prisma.lectureSchedule.findUnique({
     where: { id: lectureId },
@@ -196,7 +197,8 @@ const markLectureAttendance = async ({
     const actualEnd = mergeDateAndTime(date, actualEndTime);
 
     const penalties = calculateLectureBasedFacultyBackend({
-      ...(await plannedTimes(lecture, date)),
+      // an extra lecture has no planned time, so it is never late or early
+      ...(extra ? { plannedStart: actualStart, plannedEnd: actualEnd } : await plannedTimes(lecture, date)),
       actualStart,
       actualEnd,
       lectureRate: Number(lecture.faculty.lectureRate),
