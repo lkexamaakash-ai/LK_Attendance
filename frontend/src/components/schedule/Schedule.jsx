@@ -14,6 +14,15 @@ const btn = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-
 const main = "rounded-lg bg-[#5b1a2b] px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
 const blank = { lectureId: "", startTime: "", endTime: "", dates: [] };
 
+// default time by batch type; weekend batches get none. Always editable.
+const defaultTime = (batch = "") => {
+  if (/sunday|weekend/i.test(batch)) return ["", ""];
+  if (/morning/i.test(batch)) return ["08:00", "10:00"];
+  if (/afternoon/i.test(batch)) return ["14:00", "16:00"];
+  if (/evening/i.test(batch)) return ["18:15", "20:15"];
+  return ["", ""];
+};
+
 const Schedule = () => {
   const [week, setWeek] = useState(() => mondayOf(todayIST()));
   const [rows, setRows] = useState([]);
@@ -84,7 +93,10 @@ const Schedule = () => {
 
       <form onSubmit={save} className="mb-5 space-y-3 rounded-xl border border-stone-200 p-4">
         <div className="flex flex-wrap gap-2">
-          <select required className={`${field} min-w-0 max-w-full`} value={form.lectureId} onChange={(e) => setForm({ ...form, lectureId: e.target.value })}>
+          <select required className={`${field} min-w-0 max-w-full`} value={form.lectureId} onChange={(e) => {
+            const [startTime, endTime] = defaultTime(classes.find((c) => String(c.id) === e.target.value)?.batch);
+            setForm({ ...form, lectureId: e.target.value, startTime, endTime });
+          }}>
             <option value="">Choose class (faculty, subject, batch, branch)</option>
             {classes.filter(mine).map((c) => <option key={c.id} value={c.id}>{c.faculty} · {c.label}</option>)}
           </select>

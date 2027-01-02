@@ -138,6 +138,19 @@ function calculateLectureBasedFacultyBackend({
   };
 }
 
+// planned time of a class on a date: the schedule slot (IST clock time), else the class's own time
+const plannedTimes = async (lecture, date) => {
+  const day = new Date(date).toISOString().slice(0, 10);
+  const slot = await prisma.facultyDaySchedule.findFirst({
+    where: { lectureId: lecture.id, date: new Date(day) },
+    orderBy: { startTime: "asc" },
+  });
+  const at = (t) => new Date(`${day}T${t.toISOString().slice(11, 16)}:00+05:30`);
+  return slot
+    ? { plannedStart: at(slot.startTime), plannedEnd: at(slot.endTime) }
+    : { plannedStart: lecture.startTime, plannedEnd: lecture.endTime };
+};
+
 const markLectureAttendance = async ({
   lectureId,
   actualStartTime,
@@ -183,8 +196,7 @@ const markLectureAttendance = async ({
     const actualEnd = mergeDateAndTime(date, actualEndTime);
 
     const penalties = calculateLectureBasedFacultyBackend({
-      plannedStart: lecture.startTime,
-      plannedEnd: lecture.endTime,
+      ...(await plannedTimes(lecture, date)),
       actualStart,
       actualEnd,
       lectureRate: Number(lecture.faculty.lectureRate),
@@ -200,9 +212,10 @@ const markLectureAttendance = async ({
       const baseHours = 2;
 
       payout = penalties.payout;
-      penaltyMin = penalties.totalPenaltyMin;
-      penalty = penalties.penalty;
     }
+    // late / early minutes are recorded for every faculty
+    penaltyMin = Math.round(penalties.totalPenaltyMin);
+    penalty = penalties.penalty;
   }
 
   const data = await prisma.lectureAttendance.create({
@@ -325,34 +338,8 @@ const getFacultyMonthlySummary = async (facultyId, month, year, scopeBranchId = 
       }
     }
 
-    let isLate = false;
-    let isEarly = false;
-
-    const plannedStart = l.lecture.startTime;
-    const plannedEnd = l.lecture.endTime;
-
-    const actualStart = l.actualStartTime;
-    const actualEnd = l.actualEndTime;
-
-    if (plannedStart && actualStart) {
-      const lateMinutes =
-        (new Date(actualStart).getTime() - new Date(plannedStart).getTime()) /
-        (1000 * 60);
-
-      if (lateMinutes > 0) {
-        isLate = true;
-      }
-    }
-
-    if (plannedEnd && actualEnd) {
-      const earlyMinutes =
-        (new Date(plannedEnd).getTime() - new Date(actualEnd).getTime()) /
-        (1000 * 60);
-
-      if (earlyMinutes > 0) {
-        isEarly = true;
-      }
-    }
+    const isLate = l.penalty === "LATE_START" || l.penalty === "BOTH";
+    const isEarly = l.penalty === "EARLY_END" || l.penalty === "BOTH";
 
     if (isLate && isEarly) {
       bothCount++;
@@ -675,13 +662,9 @@ const updateLectureAttendanceService = async ({
 
   const lectureDate = attendance.date;
 
-  const start = new Date(lectureDate);
-  const [sh, sm] = actualStartTime.split(":").map(Number);
-  start.setHours(sh, sm, 0, 0);
-
-  const end = new Date(lectureDate);
-  const [eh, em] = actualEndTime.split(":").map(Number);
-  end.setHours(eh, em, 0, 0);
+  const day = new Date(lectureDate).toISOString().slice(0, 10);
+  const start = new Date(`${day}T${actualStartTime}:00+05:30`);
+  const end = new Date(`${day}T${actualEndTime}:00+05:30`);
 
   let payout = 0;
   let penalty = "NONE";
@@ -693,8 +676,7 @@ const updateLectureAttendanceService = async ({
     payout = 0;
   } else {
     const calc = calculateLectureBasedFacultyBackend({
-      plannedStart: lecture.startTime,
-      plannedEnd: lecture.endTime,
+      ...(await plannedTimes(lecture, lectureDate)),
       actualStart: start,
       actualEnd: end,
       lectureRate: lecture.faculty.lectureRate,

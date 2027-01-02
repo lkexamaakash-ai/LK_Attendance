@@ -56,7 +56,7 @@ const saveSlot = async ({ id, lectureId, date, startTime, endTime, userId }) => 
       include: { batch: { select: { course: { select: { branchId: true } } } } },
     });
     if (!lecture) throw new Error("Choose a class");
-    if (date < ymd(lecture.StartDate) || (lecture.completedAt && date > ymd(lecture.completedAt))) {
+    if (lecture.completedAt && date > ymd(lecture.completedAt)) {
       throw new Error(`This class is not running on ${date}`);
     }
     // two admins saving for one faculty at the same moment wait for each other
@@ -117,12 +117,18 @@ router.get("/", handle(async (req) => {
     where: { completedAt: null },
     include: include.lecture.include,
   });
+  const done = await prisma.lectureAttendance.findMany({
+    where: { date: { gte: from, lt: new Date(from.getTime() + 7 * DAY) } },
+    select: { lectureId: true, date: true, status: true },
+  });
+  const status = new Map(done.map((a) => [`${a.lectureId} ${ymd(a.date)}`, a.status]));
   return {
-    data: rows.map(shape),
+    data: rows.map((r) => ({ ...shape(r), marked: status.get(`${r.lectureId} ${ymd(r.date)}`) || null })),
     classes: classes.map((l) => ({
       id: l.id,
       facultyId: l.facultyId,
       faculty: l.faculty.name,
+      batch: l.batch.name,
       label: `${l.subject.name} · ${l.batch.name} · ${l.batch.course.name} · ${l.batch.course.branch.name}`,
     })),
   };

@@ -8,13 +8,15 @@ const call = (method, path, data) => {
   const token = JSON.parse(localStorage.getItem("user")).data.token;
   return axios({ method, url: `${mainRoute}/api/${path}`, data, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.data);
 };
-const blank = { subject: "", facultyId: "", from: "", to: "", total: "" };
+const blank = { subject: "", facultyId: "", total: "" };
 const hhmm = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+// the database still needs a time on each class; the real time is set in Schedule
+const batchTime = (name) => (/afternoon/i.test(name) ? ["14:00", "16:00"] : /evening/i.test(name) ? ["18:15", "20:15"] : ["08:00", "10:00"]);
 const field = "w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-black focus:border-[#5b1a2b] focus:outline-none";
 const btn = "rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100";
 const item = "block w-full px-4 py-2 text-left text-sm hover:bg-stone-100";
 const card = "rounded-2xl border border-stone-200 bg-white shadow-sm";
-const cols = "md:grid-cols-[1.4fr_1.2fr_1fr_1.2fr_40px]";
+const cols = "md:grid-cols-[1.6fr_1.4fr_1.2fr_40px]";
 const main = "rounded-lg bg-[#5b1a2b] px-4 py-2 text-sm font-medium text-white hover:bg-[#461421]";
 const today = () => new Date().toLocaleDateString("en-CA");
 const fail = (e) => toast.error(e?.response?.data?.message || "Could not do that. If it has items inside, delete them first.");
@@ -57,7 +59,6 @@ function Batch({ batch, faculty, allBatches }) {
   const [classes, setClasses] = useState([]);
   const [empty, setEmpty] = useState([]);
   const [rows, setRows] = useState([]);
-  const [startDate, setStartDate] = useState(today());
   const [form, setForm] = useState(null); // { type, lec, ...values }
 
   const load = () => call("get", `class-setup/${batch.id}`).then((r) => { setClasses(r.data); setEmpty(r.empty); }).catch(fail);
@@ -81,14 +82,14 @@ function Batch({ batch, faculty, allBatches }) {
       const { data } = await call("get", `class-setup/${id}`);
       const live = data.filter((l) => !l.completedAt);
       if (!live.length) return toast.error("That batch has no running classes");
-      setRows(live.map((l) => ({ subject: l.subject.name, facultyId: String(l.facultyId), from: hhmm(l.startTime), to: hhmm(l.endTime), total: l.TotalScheduled || "" })));
+      setRows(live.map((l) => ({ subject: l.subject.name, facultyId: String(l.facultyId), total: l.TotalScheduled || "" })));
     } catch (e) { fail(e); }
   };
 
   const saveNew = async () => {
-    const full = (r) => r.facultyId && r.from && r.to && r.total;
-    if (!startDate || rows.some((r) => !r.subject.trim() || (r.facultyId ? !full(r) : !isSuper))) return toast.error("Fill every box");
-    const res = await run("post", "class-setup", { batchId: batch.id, rows: rows.map((r) => (r.facultyId ? { ...r, startDate, startTime: iso(startDate, r.from), endTime: iso(startDate, r.to) } : { subject: r.subject })) }, "Saved");
+    const full = (r) => r.facultyId && r.total;
+    if (rows.some((r) => !r.subject.trim() || (r.facultyId ? !full(r) : !isSuper))) return toast.error("Fill every box");
+    const res = await run("post", "class-setup", { batchId: batch.id, rows: rows.map((r) => (r.facultyId ? { ...r, startDate: today(), startTime: iso(today(), batchTime(batch.name)[0]), endTime: iso(today(), batchTime(batch.name)[1]) } : { subject: r.subject })) }, "Saved");
     if (!res) return;
     if (res.skipped.length) toast.info(`Already running, not changed: ${res.skipped.join(", ")}`);
     setRows([]);
@@ -129,7 +130,7 @@ function Batch({ batch, faculty, allBatches }) {
 
       <div className={card}>
         <div className={`hidden gap-3 rounded-t-2xl bg-[#fbf1f2] px-4 py-3 text-xs font-semibold text-[#5b1a2b] md:grid ${cols}`}>
-          <span>Subject</span><span>Faculty</span><span>Time</span><span>Lectures done</span><span />
+          <span>Subject</span><span>Faculty</span><span>Lectures done</span><span />
         </div>
         {classes.length === 0 && <p className="p-6 text-center text-sm text-stone-500">No classes yet. Add a subject or copy from another batch.</p>}
         {classes.map((l) => (
@@ -137,7 +138,6 @@ function Batch({ batch, faculty, allBatches }) {
             <div className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 ${cols}`}>
               <span className="font-semibold">{l.subject.name}{l.completedAt && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Completed</span>}</span>
               <span className="col-start-1 md:col-start-auto">{l.faculty.name}</span>
-              <span className="col-start-1 text-stone-600 md:col-start-auto">{hhmm(l.startTime)} to {hhmm(l.endTime)}</span>
               <span className="col-start-1 flex items-center gap-2 md:col-start-auto">
                 <span className="h-1.5 w-24 overflow-hidden rounded-full bg-stone-200"><span className="block h-full bg-[#d4a843]" style={{ width: `${Math.min(100, (l.attendance.length / (l.TotalScheduled || 1)) * 100)}%` }} /></span>
                 {l.attendance.length} / {l.TotalScheduled ?? "-"}
@@ -157,8 +157,7 @@ function Batch({ batch, faculty, allBatches }) {
               {form?.lec.id === l.id && (
                 <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 md:grid-cols-5">
                   {form.type !== "reset" && <select className={field} aria-label="Faculty" value={form.facultyId} onChange={(e) => set("facultyId", e.target.value)}>{options}</select>}
-                  <input type="date" className={field} aria-label={form.type === "faculty" ? "From date" : "Start date"} value={form.date} onChange={(e) => set("date", e.target.value)} />
-                  {form.type !== "faculty" && ["from", "to"].map((k) => <input key={k} type="time" className={field} aria-label={k} value={form[k]} onChange={(e) => set(k, e.target.value)} />)}
+                  {form.type !== "edit" && <input type="date" className={field} aria-label={form.type === "faculty" ? "From date" : "Start date"} value={form.date} onChange={(e) => set("date", e.target.value)} />}
                   {form.type !== "faculty" && <input type="number" className={field} aria-label="Total lectures" value={form.total} onChange={(e) => set("total", e.target.value)} />}
                   {form.type === "faculty" && <label className="text-xs"><input type="checkbox" checked={form.all} onChange={(e) => set("all", e.target.checked)} /> Apply to all batches</label>}
                   <span className="flex gap-2"><button type="button" className={main} onClick={submit}>Save</button><button type="button" className={btn} onClick={() => setForm(null)}>Cancel</button></span>
@@ -177,13 +176,10 @@ function Batch({ batch, faculty, allBatches }) {
           ))}
       {rows.length > 0 && (
         <div className={`${card} space-y-3 p-4`}>
-          <label className="flex items-center gap-2 text-sm font-medium text-stone-700">Start date <input type="date" className={`${field} max-w-44`} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
           {rows.map((r, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
+            <div key={i} className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_2fr_1fr_auto]">
               <input className={field} placeholder="Subject" aria-label="Subject" readOnly={!isSuper} value={r.subject} onChange={(e) => edit(i, "subject", e.target.value)} />
               <select className={field} aria-label="Faculty" value={r.facultyId} onChange={(e) => edit(i, "facultyId", e.target.value)}><option value="">Faculty</option>{options}</select>
-              <input type="time" className={field} aria-label="Start time" value={r.from} onChange={(e) => edit(i, "from", e.target.value)} />
-              <input type="time" className={field} aria-label="End time" value={r.to} onChange={(e) => edit(i, "to", e.target.value)} />
               <input type="number" min="1" className={field} placeholder="Lectures" aria-label="Total lectures" value={r.total} onChange={(e) => edit(i, "total", e.target.value)} />
               <button type="button" className={btn} onClick={() => setRows(rows.filter((_, n) => n !== i))}>Remove</button>
             </div>
