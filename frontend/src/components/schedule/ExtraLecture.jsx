@@ -6,11 +6,11 @@ import { api, errorText } from "../students/shared";
 const field = "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-black";
 const labels = { CONDUCTED: "Conducted", CANCELLED: "Cancelled", MISSED: "Pre cancelled" };
 
-// a lecture that is not in the schedule: no planned time, so no late penalty
+// a lecture that is not in the schedule: its fixed time is entered here, late penalty applies as usual
 const ExtraLecture = ({ date: initialDate, onClose }) => {
   const [classes, setClasses] = useState(null);
   const [own, setOwn] = useState(null);
-  const [form, setForm] = useState({ date: initialDate, branch: "", faculty: "", lectureId: "", status: "CONDUCTED", in: "", out: "", comment: "" });
+  const [form, setForm] = useState({ date: initialDate, branch: "", faculty: "", lectureId: "", status: "CONDUCTED", from: "", to: "", in: "", out: "", comment: "" });
   const [busy, setBusy] = useState(false);
   const set = (values) => setForm((f) => ({ ...f, ...values }));
 
@@ -31,13 +31,14 @@ const ExtraLecture = ({ date: initialDate, onClose }) => {
   const save = async (e) => {
     e.preventDefault();
     const conducted = form.status === "CONDUCTED";
-    if (conducted && form.out <= form.in) return toast.error("Out time must be after in time");
-    const at = (t) => new Date(`${form.date}T${t || "00:00"}:00+05:30`).toISOString();
+    if (form.to <= form.from || (conducted && form.out <= form.in)) return toast.error("End time must be after start time");
+    const at = (t) => new Date(`${form.date}T${t}:00+05:30`).toISOString();
     setBusy(true);
     try {
       const { data } = await api("post", "attendance/lecture/attendance", {
-        lectureId: Number(form.lectureId), date: form.date, status: form.status, comment: form.comment, extra: true,
-        actualStartTime: at(form.in), actualEndTime: at(form.out),
+        lectureId: Number(form.lectureId), date: form.date, status: form.status, comment: form.comment,
+        plannedStart: at(form.from), plannedEnd: at(form.to),
+        actualStartTime: at(conducted ? form.in : form.from), actualEndTime: at(conducted ? form.out : form.to),
       });
       toast.success(`Saved. Payout: ₹${data.data.payout}`);
       onClose();
@@ -68,6 +69,13 @@ const ExtraLecture = ({ date: initialDate, onClose }) => {
         {select("Faculty", form.faculty, (v) => set({ faculty: v, lectureId: "" }), faculty)}
         {select("Class", form.lectureId, (lectureId) => set({ lectureId }), mine.map((l) => [l.id, `${l.subject.name}, ${l.batch.name}, ${l.batch.course.name}`]))}
         {select("Status", form.status, (status) => set({ status }), Object.entries(labels))}
+        <div className="grid grid-cols-2 gap-3">
+          {["from", "to"].map((k) => (
+            <label key={k} className="block text-sm font-medium">{k === "from" ? "Fixed start" : "Fixed end"}
+              <input required type="time" className={`${field} mt-1`} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+            </label>
+          ))}
+        </div>
         {form.status === "CONDUCTED" && (
           <div className="grid grid-cols-2 gap-3">
             {["in", "out"].map((k) => (

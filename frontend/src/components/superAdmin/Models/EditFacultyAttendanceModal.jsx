@@ -68,8 +68,8 @@ const EditFacultyAttendanceModal = ({ open, setOpen, attId, setUpd, upd }) => {
 
         setStatus(att.status);
 
-        setStartTime(formatTimeInput(att.lecture.startTime));
-        setEndTime(formatTimeInput(att.lecture.endTime));
+        setStartTime(formatTimeInput(att.plannedStart || att.lecture.startTime));
+        setEndTime(formatTimeInput(att.plannedEnd || att.lecture.endTime));
 
         setIntime(formatTimeInput(att.actualStartTime));
         setOuttime(formatTimeInput(att.actualEndTime));
@@ -153,11 +153,11 @@ const EditFacultyAttendanceModal = ({ open, setOpen, attId, setUpd, upd }) => {
   useEffect(() => {
     if (!data?.lecture || !inTime || !outTime) return;
 
-    const date = data.lecture.startTime.split("T")[0];
+    const date = (data.plannedStart || data.lecture.startTime).split("T")[0];
 
     const result = calculateLectureBasedFaculty({
-      plannedStart: new Date(data.lecture.startTime),
-      plannedEnd: new Date(data.lecture.endTime),
+      plannedStart: new Date(data.plannedStart || data.lecture.startTime),
+      plannedEnd: new Date(data.plannedEnd || data.lecture.endTime),
       actualStart: new Date(`${date}T${inTime}`),
       actualEnd: new Date(`${date}T${outTime}`),
       lectureRate: data.lecture.faculty.lectureRate,

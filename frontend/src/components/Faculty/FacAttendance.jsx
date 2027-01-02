@@ -87,8 +87,8 @@ const FacAttendance = () => {
               branch: att?.lecture.batch?.course?.branch?.name || "-",
 
               plannedTime: `${formatTime(
-                lec.startTime,
-              )} – ${formatTime(lec.endTime)}`,
+                att.plannedStart || lec.startTime,
+              )} – ${formatTime(att.plannedEnd || lec.endTime)}`,
               comment: att.comment,
               actualTime:
                 att.actualStartTime && att.actualEndTime

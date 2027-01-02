@@ -16,7 +16,8 @@ const markAttendance = async (req, res) => {
       status,
       date,
       comment,
-      extra,
+      plannedStart,
+      plannedEnd,
     } = req.body;
 
     const record = await markLectureAttendance({
@@ -27,7 +28,8 @@ const markAttendance = async (req, res) => {
       payout: Number(payout),
       date: new Date(date),
       comment: comment,
-      extra: extra === true,
+      plannedStart: plannedStart ? new Date(plannedStart) : undefined,
+      plannedEnd: plannedEnd ? new Date(plannedEnd) : undefined,
     });
 
     let d = await createAuditLog({

@@ -119,11 +119,16 @@ router.get("/", handle(async (req) => {
   });
   const done = await prisma.lectureAttendance.findMany({
     where: { date: { gte: from, lt: new Date(from.getTime() + 7 * DAY) } },
-    select: { lectureId: true, date: true, status: true },
+    select: { lectureId: true, date: true, status: true, plannedStart: true, plannedEnd: true, actualStartTime: true, actualEndTime: true },
   });
-  const status = new Map(done.map((a) => [`${a.lectureId} ${ymd(a.date)}`, a.status]));
+  // a slot is marked when an attendance of that class and date covers its time
+  const markedAs = (slot) => {
+    const at = (t) => new Date(`${slot.date}T${t}:00+05:30`);
+    return done.find((a) => a.lectureId === slot.lectureId && ymd(a.date) === slot.date &&
+      (a.plannedStart || a.actualStartTime) < at(slot.endTime) && (a.plannedEnd || a.actualEndTime) > at(slot.startTime))?.status || null;
+  };
   return {
-    data: rows.map((r) => ({ ...shape(r), marked: status.get(`${r.lectureId} ${ymd(r.date)}`) || null })),
+    data: rows.map(shape).map((r) => ({ ...r, marked: markedAs(r) })),
     classes: classes.map((l) => ({
       id: l.id,
       facultyId: l.facultyId,

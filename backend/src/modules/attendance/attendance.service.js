@@ -158,7 +158,8 @@ const markLectureAttendance = async ({
   status,
   date,
   comment,
-  extra,
+  plannedStart,
+  plannedEnd,
 }) => {
   const lecture = await prisma.lectureSchedule.findUnique({
     where: { id: lectureId },
@@ -166,18 +167,20 @@ const markLectureAttendance = async ({
       faculty: true,
     },
   });
-  const att = await prisma.lectureAttendance.findFirst({
-    where: {
-      lectureId: Number(lecture.id),
-      date: date,
-    },
-  });
-
-  if (att) {
-    throw new Error("Already Marked");
-  }
-
   if (!lecture) throw new Error("Lecture not found");
+
+  // an extra lecture sends its own time; otherwise the schedule / class time is used
+  const planned = plannedStart && plannedEnd ? { plannedStart, plannedEnd } : await plannedTimes(lecture, date);
+  if (!(planned.plannedEnd > planned.plannedStart)) throw new Error("End time must be after start time");
+
+  // the same class can be marked again in a day, but not for an overlapping time
+  const sameDay = await prisma.lectureAttendance.findMany({ where: { lectureId: lecture.id, date } });
+  const clash = sameDay.some((r) => {
+    const from = r.plannedStart || r.actualStartTime;
+    const to = r.plannedEnd || r.actualEndTime;
+    return !from || !to || (from < planned.plannedEnd && to > planned.plannedStart);
+  });
+  if (clash) throw new Error("Attendance is already marked for this class at this time");
 
   let penalty = "NONE";
   let payout = 0;
@@ -197,8 +200,7 @@ const markLectureAttendance = async ({
     const actualEnd = mergeDateAndTime(date, actualEndTime);
 
     const penalties = calculateLectureBasedFacultyBackend({
-      // an extra lecture has no planned time, so it is never late or early
-      ...(extra ? { plannedStart: actualStart, plannedEnd: actualEnd } : await plannedTimes(lecture, date)),
+      ...planned,
       actualStart,
       actualEnd,
       lectureRate: Number(lecture.faculty.lectureRate),
@@ -234,6 +236,7 @@ const markLectureAttendance = async ({
       payout: payout !== NaN ? payout : 0,
       status,
       date: date,
+      ...planned,
       penaltyMin: Number(penaltyMin),
       comment: comment,
     },
@@ -461,7 +464,9 @@ const updateLectureAttendanceService = async ({
     payout = 0;
   } else {
     const calc = calculateLectureBasedFacultyBackend({
-      ...(await plannedTimes(lecture, lectureDate)),
+      ...(attendance.plannedStart
+        ? { plannedStart: attendance.plannedStart, plannedEnd: attendance.plannedEnd }
+        : await plannedTimes(lecture, lectureDate)),
       actualStart: start,
       actualEnd: end,
       lectureRate: lecture.faculty.lectureRate,

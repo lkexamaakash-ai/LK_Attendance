@@ -115,7 +115,10 @@ model LectureAttendance {
   comment         String?
   lecture         LectureSchedule @relation(fields: [lectureId], references: [id])
 
-  @@unique([lectureId, date])
+  plannedStart    DateTime?
+  plannedEnd      DateTime?
+
+  @@unique([lectureId, date, plannedStart])
   @@index([lectureId], map: "idx_lectureattendance_lecture")
   @@index([lectureId, date], map: "idx_lectureattendance_lecture_date")
 }

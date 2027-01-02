@@ -152,8 +152,8 @@ const AllAttendance = ({
             let penaltyMin = calculatePenaltyMinutes(
               att.actualStartTime,
               att.actualEndTime,
-              lec.startTime,
-              lec.endTime,
+              att.plannedStart || lec.startTime,
+              att.plannedEnd || lec.endTime,
               att.date,
             );
 
@@ -161,8 +161,8 @@ const AllAttendance = ({
               date: formatDate(att.date || lec.StartDate),
               subject: lec.subject?.name || "-",
               batch: lec.batch?.name || "-",
-              plannedTime: `${formatTime(lec.startTime)} – ${formatTime(
-                lec.endTime,
+              plannedTime: `${formatTime(att.plannedStart || lec.startTime)} – ${formatTime(
+                att.plannedEnd || lec.endTime,
               )}`,
               comment: att.comment,
               actualTime:
@@ -198,8 +198,8 @@ const AllAttendance = ({
             let penaltyMin = calculatePenaltyMinutes(
               att.actualStartTime,
               att.actualEndTime,
-              lec.startTime,
-              lec.endTime,
+              att.plannedStart || lec.startTime,
+              att.plannedEnd || lec.endTime,
               att.date,
             );
 
@@ -207,8 +207,8 @@ const AllAttendance = ({
               date: formatDate(att.date || lec.StartDate),
               subject: lec.subject?.name || "-",
               batch: lec.batch?.name || "-",
-              plannedTime: `${formatTime(lec.startTime)} – ${formatTime(
-                lec.endTime,
+              plannedTime: `${formatTime(att.plannedStart || lec.startTime)} – ${formatTime(
+                att.plannedEnd || lec.endTime,
               )}`,
               comment: att.comment,
               actualTime:

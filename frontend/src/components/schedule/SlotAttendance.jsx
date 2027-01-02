@@ -35,6 +35,7 @@ const SlotAttendance = ({ onBack }) => {
       await api("post", "attendance/lecture/attendance", {
         lectureId: r.lectureId, date, status: form.status, comment: form.comment,
         actualStartTime: at(form.in), actualEndTime: at(form.out),
+        plannedStart: at(r.startTime), plannedEnd: at(r.endTime),
       });
       toast.success("Attendance marked");
       setForm(null);
