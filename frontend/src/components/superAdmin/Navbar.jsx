@@ -1,11 +1,12 @@
 "use client";
-import { Users, LayoutDashboard, Building2, BookOpen, Layers, Library, Presentation, CalendarCheck, UserCog, ChartColumn, CircleUser, ClipboardList, IndianRupee } from "lucide-react";
+import { Users, LayoutDashboard, Building2, BookOpen, Layers, Library, Presentation, CalendarCheck, CalendarDays, UserCog, ChartColumn, CircleUser, ClipboardList, IndianRupee } from "lucide-react";
 import AppSidebar from "../layout/AppSidebar";
 
 const items = [
   { name: "Dashboard", link: "/superadmin", icon: LayoutDashboard },
   { name: "Branch Management", link: "/superadmin/branchmanage", icon: Building2 },
   { name: "Classes", link: "/superadmin/classsetup", icon: Presentation },
+  { name: "Schedule", link: "/superadmin/schedule", icon: CalendarDays },
   { name: "Attendance", link: "/superadmin/attendance", icon: CalendarCheck },
   { name: "Students", link: "/superadmin/students", also: ["/superadmin/weekly-tests", "/superadmin/fees"], icon: Users },
   { name: "User Management", link: "/superadmin/usermanage", icon: UserCog },

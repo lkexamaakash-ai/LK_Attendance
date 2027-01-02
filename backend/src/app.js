@@ -70,6 +70,7 @@ app.use("/api/users", userRoute);
 app.use("/api/subject", subjectRoute);
 app.use("/api/lecture", lectureRoute);
 app.use("/api/class-setup", classSetupRoute);
+app.use("/api/schedule", require("./modules/schedule/schedule.route"));
 app.use("/api/attendance", facultyAttRoute);
 app.use("/api/staffAttendance", staffAttendanceRoute);
 app.use("/api/batch", batchRoutes);

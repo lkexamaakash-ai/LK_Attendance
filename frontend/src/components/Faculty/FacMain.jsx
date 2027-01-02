@@ -11,10 +11,10 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
 
-const formatTime = (iso) =>
-  iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : "";
-
-const dayOf = (iso) => (iso ? String(iso).slice(0, 10) : "");
+const clock = (t) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+};
 
 const STATUS = {
   CONDUCTED: { text: "Conducted", cls: "bg-green-100 text-green-700" },
@@ -27,6 +27,7 @@ const STATUS = {
 const FacMain = () => {
   const [faculty, setFaculty] = useState(null);
   const [lectures, setLectures] = useState([]);
+  const [slots, setSlots] = useState([]); // today's schedule
   const [month, setMonth] = useState(null); // monthly summary (lecture-based faculty only)
   const [loading, setLoading] = useState(true);
 
@@ -40,6 +41,8 @@ const FacMain = () => {
         const { data } = await api("get", "users/role/dash", null, { userId: user.id, branchId: user.branch?.id });
         setFaculty(data.data.faculty);
         setLectures(data.data.lectures || []);
+        const mine = await api("get", "schedule/my", null, { date: todayIST() });
+        setSlots(mine.data.data);
         if ((data.data.faculty?.facultyType || user.type) === "LECTURE_BASED") {
           const res = await api("get", `attendance/faculty/${user.id}/monthly-summary`, null, {
             month: now.getMonth() + 1,
@@ -58,21 +61,12 @@ const FacMain = () => {
   }, []);
 
   const today = todayIST();
-  const todays = lectures
-    .filter((l) => dayOf(l.StartDate) <= today && (!l.completedAt || dayOf(l.completedAt) >= today))
-    .map((l) => {
-      const att = (l.attendance || []).find(
-        (a) => new Date(a.date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === today,
-      );
-      return { ...l, status: att ? att.status : "PENDING" };
-    })
-    .sort((a, b) => {
-      const mins = (iso) => {
-        const d = new Date(iso);
-        return d.getHours() * 60 + d.getMinutes();
-      };
-      return mins(a.startTime) - mins(b.startTime);
-    });
+  const todays = slots.map((slot) => {
+    const att = (lectures.find((l) => l.id === slot.lectureId)?.attendance || []).find(
+      (a) => new Date(a.date).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === today,
+    );
+    return { ...slot, status: att ? att.status : "PENDING" };
+  });
 
   const lectureBased = (faculty?.facultyType || getAuth().user?.type) === "LECTURE_BASED";
   const label = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
@@ -133,13 +127,13 @@ const FacMain = () => {
               <div key={l.id} className="rounded-xl border border-stone-200 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-bold text-maroon-800">
-                    {formatTime(l.startTime)} - {formatTime(l.endTime)}
+                    {clock(l.startTime)} - {clock(l.endTime)}
                   </p>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.text}</span>
                 </div>
-                <p className="mt-2 text-lg font-semibold text-slate-900">{l.subject?.name}</p>
+                <p className="mt-2 text-lg font-semibold text-slate-900">{l.subject}</p>
                 <p className="text-sm text-slate-600">
-                  {l.batch?.name} · {l.batch?.course?.name} · {l.batch?.course?.branch?.name}
+                  {l.batch} · {l.course} · {l.branch}
                 </p>
               </div>
             );

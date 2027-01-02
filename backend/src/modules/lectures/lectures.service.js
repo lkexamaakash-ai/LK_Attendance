@@ -377,6 +377,11 @@ const resetLectureCycleService = async ({
     },
   });
 
+  await prisma.facultyDaySchedule.updateMany({
+    where: { lectureId: oldLecture.id, date: { gte: new Date(String(startDate).slice(0, 10)) } },
+    data: { lectureId: newLecture.id },
+  });
+
   // the old cycle is finished: complete it the day before the new cycle starts (never before it began)
   if (!oldLecture.completedAt) {
     const dayBefore = new Date(new Date(startDate).getTime() - DAY);
@@ -568,10 +573,11 @@ const changeLectureFaculty = async (
 
       if (p.mode === "REASSIGN") {
         await tx.lectureSchedule.update({ where: { id: t.id }, data: { facultyId } });
+        await tx.facultyDaySchedule.updateMany({ where: { lectureId: t.id }, data: { facultyId } });
       } else {
         // new schedule keeps the same clock time, moved to the From Date
         const shift = (d) => new Date(from.getTime() + (new Date(d).getTime() % DAY + DAY) % DAY);
-        await tx.lectureSchedule.create({
+        const next = await tx.lectureSchedule.create({
           data: {
             facultyId,
             subjectId: t.subjectId,
@@ -582,6 +588,11 @@ const changeLectureFaculty = async (
             cycleCount: t.cycleCount,
             TotalScheduled: p.remaining,
           },
+        });
+        // slots from the From Date onwards go with the new faculty
+        await tx.facultyDaySchedule.updateMany({
+          where: { lectureId: t.id, date: { gte: from } },
+          data: { lectureId: next.id, facultyId },
         });
         await tx.lectureSchedule.update({
           where: { id: t.id },

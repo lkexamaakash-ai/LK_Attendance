@@ -95,6 +95,7 @@ model LectureSchedule {
   createdAt      DateTime            @default(now()) @db.Timestamp(6)
   cycleCount     Int                 @default(1)
   attendance     LectureAttendance[]
+  daySchedules   FacultyDaySchedule[]
   studentAttendances StudentAttendance[]
   batch          Batch               @relation(fields: [batchId], references: [id])
   faculty        User                @relation(fields: [facultyId], references: [id])
@@ -463,4 +464,22 @@ model StudentRegistration {
   link              RegistrationLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
 
   @@unique([linkId, phoneNumber])
+}
+
+// one row = one lecture of a faculty on one date
+model FacultyDaySchedule {
+  id          Int             @id @default(autoincrement())
+  date        DateTime        @db.Date
+  facultyId   Int
+  lectureId   Int
+  startTime   DateTime        @db.Time(6)
+  endTime     DateTime        @db.Time(6)
+  createdById Int?
+  createdAt   DateTime        @default(now()) @db.Timestamp(6)
+  updatedAt   DateTime        @default(now()) @updatedAt @db.Timestamp(6)
+  lecture     LectureSchedule @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([facultyId, date])
+  @@index([date])
+  @@index([lectureId])
 }
