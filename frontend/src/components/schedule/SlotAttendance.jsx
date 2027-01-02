@@ -49,7 +49,7 @@ const SlotAttendance = ({ onBack, onOther }) => {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button className={btn} onClick={onBack}>Back</button>
         <input type="date" aria-label="Date" className={field} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <button className={btn} onClick={onOther}>Salaried or unscheduled faculty</button>
+        <button className={btn} onClick={onOther}>Extra lecture</button>
       </div>
       {!rows.length && <p className="text-sm text-stone-500">No lectures are scheduled on this date. Add them in Schedule.</p>}
       {rows.map((r) => (
