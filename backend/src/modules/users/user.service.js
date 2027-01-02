@@ -244,46 +244,7 @@ const updateUser = async (
       },
     });
   } else {
-    if (facultyType === "SALARY_BASED") {
-      const today = new Date().toISOString().split("T")[0];
-
-      const shiftStart = new Date(`${today}T${shiftStartTime}`);
-      const shiftEnd = new Date(`${today}T${shiftEndTime}`);
-
-      const workingMinutesPerDay = Math.floor(
-        (shiftEnd - shiftStart) / (1000 * 60),
-      );
-
-      const user = await prisma.user.update({
-        where: { id },
-        data: {
-          name,
-          phoneNumber,
-          role,
-          branchId: null,
-          salary: Number(salary),
-          shiftEndTime: shiftEnd,
-          shiftStartTime: shiftStart,
-          workingMinutesPerDay: workingMinutesPerDay,
-        },
-      });
-      await prisma.facultyBranch.deleteMany({
-        where: {
-          facultyId: id,
-        },
-      });
-
-      await prisma.facultyBranch.createMany({
-        data: branchIds.map((branchId) => ({
-          facultyId: id,
-          branchId: Number(branchId),
-        })),
-        skipDuplicates: true,
-      });
-
-      return user;
-    } else {
-      const user = await prisma.user.update({
+    const user = await prisma.user.update({
         where: { id },
         data: {
           name,
@@ -309,7 +270,6 @@ const updateUser = async (
       });
 
       return user;
-    }
   }
 };
 

@@ -30,10 +30,6 @@ const UserModal = ({ open, setOpen, type, user, refetch }) => {
       name: "Lecture Based",
       value: "LECTURE_BASED",
     },
-    {
-      name: "Salary Based",
-      value: "SALARY_BASED",
-    },
   ];
 
   const role = [
@@ -351,7 +347,7 @@ const UserModal = ({ open, setOpen, type, user, refetch }) => {
                   <Label>
                     Salary(
                     {`${
-                      roles === "STAFF" || facultyType === "SALARY_BASED"
+                      roles === "STAFF"
                         ? "Monthly"
                         : "Per Lecture"
                     }`}
@@ -364,7 +360,7 @@ const UserModal = ({ open, setOpen, type, user, refetch }) => {
                   />
                 </div>
 
-                {(roles === "STAFF" || facultyType === "SALARY_BASED") && (
+                {(roles === "STAFF") && (
                   <div className="flex  justify-around w-full [&>div]:w-[50%] [&>div]:flex [&>div]:flex-col [&>div]:gap-2">
                     <Label>Shift Time</Label>
                     <div className="flex-row! w-full!">
@@ -503,7 +499,7 @@ const UserModal = ({ open, setOpen, type, user, refetch }) => {
                   <Label>
                     Salary(
                     {`${
-                      roles === "STAFF" || facultyType === "SALARY_BASED"
+                      roles === "STAFF"
                         ? "Monthly"
                         : "Per Lecture"
                     }`}
@@ -517,7 +513,7 @@ const UserModal = ({ open, setOpen, type, user, refetch }) => {
                   />
                 </div>
 
-                {(roles === "STAFF" || facultyType === "SALARY_BASED") && (
+                {(roles === "STAFF") && (
                   <div className="flex  justify-around w-full [&>div]:w-[50%] [&>div]:flex [&>div]:flex-col [&>div]:gap-2">
                     <Label>Shift Time</Label>
                     <div className="flex-row! w-full!">

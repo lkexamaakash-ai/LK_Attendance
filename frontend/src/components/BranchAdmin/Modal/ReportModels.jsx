@@ -3,7 +3,6 @@ import FacultyAttendanceBar from "@/components/chart/FacultyAttendanceBar";
 import FacultyLectureStatusDonut from "@/components/chart/FacultyLectureStatusDonut";
 import FacultyPenaltyDonut from "@/components/chart/FacultyPenaltyDonut";
 import MonthlySalaryDonut from "@/components/chart/MonthlySalaryDonut";
-import SalaryBasedFacultyDonut from "@/components/chart/SalaryBasedFacultyDonut";
 import AllAttendance from "@/components/superAdmin/Models/AllAttendance";
 import SelectBranchModels from "@/components/superAdmin/Models/SelectBranchModels";
 import { Button } from "@/components/ui/button";
@@ -71,8 +70,7 @@ const ReportModels = ({ open, setOpen, user, setUser }) => {
         );
         res = data.data;
       } else if (facultyRole === "FACULTY") {
-        if (user?.facultyType === "LECTURE_BASED") {
-          const { data } = await axios.get(
+        const { data } = await axios.get(
             `${mainRoute}/api/attendance/faculty/${
               user?.id
             }/monthly-summary?month=${currentMon + 1}&year=${currentYear}`,
@@ -84,20 +82,6 @@ const ReportModels = ({ open, setOpen, user, setUser }) => {
             },
           );
           res = data.data;
-        } else {
-          const { data } = await axios.get(
-            `${mainRoute}/api/attendance/faculty/salary-summary/${
-              user?.id
-            }?month=${currentMon + 1}&year=${currentYear}`,
-            {
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${tok}`,
-              },
-            },
-          );
-          res = data.data;
-        }
       }
 
       if (!res) return;
@@ -275,7 +259,7 @@ const ReportModels = ({ open, setOpen, user, setUser }) => {
             )}
 
             {user?.role === "FACULTY" &&
-              (user?.facultyType === "LECTURE_BASED" ? (
+              (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FacultyLectureStatusDonut data={chartData} />
@@ -285,27 +269,7 @@ const ReportModels = ({ open, setOpen, user, setUser }) => {
                     Total Payout: ₹{chartData?.totalPayout}
                   </h3>
                 </>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <SalaryBasedFacultyDonut data={chartData} />
-                    <FacultyAttendanceBar data={chartData} /> {/* optional */}
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-                    <p>Per Day Salary: ₹{chartData?.perDaySalary}</p>
-                    <p>
-                      Avg Daily Minutes:{" "}
-                      {chartData.attendanceSummary?.averageDailyMinutes} mins
-                    </p>
-                    <p>
-                      Total Working Minutes:{" "}
-                      {chartData.attendanceSummary?.totalWorkingMinutes}
-                    </p>
-                    <p>Total Days: {chartData?.totalDays}</p>
-                  </div>
-                </>
-              ))}
+              )}
             <div className="w-full gap-2 flex justify-center items-center">
               <Button
                 onClick={

@@ -37,21 +37,6 @@ export const loadStatement = async ({ kind, userId, facultyType, lectureRate, mo
     };
   }
 
-  if (facultyType === "SALARY_BASED") {
-    const { data } = await api("get", `attendance/faculty/salary-summary/${userId}`, null, { month, year });
-    const d = data.data;
-    return {
-      title,
-      rows: [
-        { label: "Monthly salary", value: rs(d.monthlySalary), tone: "info" },
-        { label: `Leave deduction (${d.leaveDays} leave ${d.leaveDays === 1 ? "day" : "days"})`, value: `- ${rs(d.leaveDeduction)}`, tone: "minus" },
-      ],
-      netLabel: "Net salary",
-      net: rs(d.netSalary),
-      notes: [`Per day salary: ${rs(d.perDaySalary)} (${d.totalDays} days in the month). Working days: ${d.workingDays}.`],
-    };
-  }
-
   const { data } = await api("get", `attendance/faculty/${userId}/monthly-summary`, null, { month, year });
   const d = data.data;
   const pen = d.penalties || {};

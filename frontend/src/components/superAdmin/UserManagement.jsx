@@ -73,7 +73,7 @@ const UserManagement = () => {
   };
 
   const salaryOf = (user) => {
-    const v = user.facultyType === "LECTURE_BASED" ? user.lectureRate : user.salary;
+    const v = user.role === "FACULTY" ? user.lectureRate : user.salary;
     return v === null || v === undefined || v === "" ? null : Number(v);
   };
 

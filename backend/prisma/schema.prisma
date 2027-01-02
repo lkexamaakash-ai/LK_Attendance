@@ -46,7 +46,6 @@ model User {
   failedLoginAttempts    Int                     @default(0)
   lockedUntil            DateTime?
   auditLogs              AuditLog[]
-  facultyAttendances     FacultyAttendance[]
   facultySubjects        FacultySubject[]
   historicalFacultyDatas HistoricalFacultyData[]
   lectures               LectureSchedule[]
@@ -142,20 +141,6 @@ model StaffAttendance {
   staff           User                    @relation(fields: [staffId], references: [id])
 
   @@unique([staffId, date])
-}
-
-model FacultyAttendance {
-  id             Int       @id @default(autoincrement())
-  facultyId      Int
-  date           DateTime  @default(now())
-  inTime         DateTime? @db.Timestamp(6)
-  outTime        DateTime? @db.Timestamp(6)
-  workingMinutes Int       @default(0)
-  isLeave        Boolean   @default(false)
-  createdAt      DateTime  @default(now())
-  faculty        User      @relation(fields: [facultyId], references: [id])
-
-  @@unique([facultyId, date])
 }
 
 model Batch {

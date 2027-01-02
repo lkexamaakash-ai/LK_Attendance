@@ -44,7 +44,6 @@ const EditFacultyAttendanceModal = ({ open, setOpen, attId, setUpd, upd }) => {
     });
   }
 
-  const markSalaryBasedAttendance = () => {};
   const markAttendance = () => {};
 
   useEffect(() => {
@@ -278,43 +277,8 @@ const EditFacultyAttendanceModal = ({ open, setOpen, attId, setUpd, upd }) => {
                 </Select>
               </div>
 
-              {/* {facultyType === "SALARY_BASED" && (
-                <>
-                  <div className="">
-                    <Label>Lectures</Label>
-                    <Select onValueChange={(v) => handleAddLect(v)}>
-                      <SelectTrigger className={`w-full`}>
-                        <SelectValue placeholder={`Lectures`} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {faclec.map((item, i) => (
-                          <SelectItem key={i} value={item}>
-                            {`${item?.subject?.name}-${item?.batch?.course?.branch?.name}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex gap-2 flex-wrap">
-                      {lectList.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex flex-wrap gap-2 items-center justify-center text-sm bg-[#8a2a3e] text-white p-1 rounded "
-                        >
-                          {`${item?.subject?.name}-${item?.batch?.name}-${item?.batch?.course?.name}-${item?.batch?.course?.branch?.name}`}
-                          <div
-                            onClick={() => handleDelete(item)}
-                            className="text-black cursor-pointer"
-                          >
-                            x
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )} */}
 
-              {(status === "CONDUCTED" || facultyType === "SALARY_BASED") && (
+              {status === "CONDUCTED" && (
                 <>
                   <div>
                     <Label>Planned Time</Label>

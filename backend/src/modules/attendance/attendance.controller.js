@@ -2,8 +2,6 @@ const { createAuditLog } = require("../../utils/auditLogger");
 const {
   markLectureAttendance,
   getFacultyMonthlySummary,
-  markSalaryBasedFacultyAttendance,
-  getSalaryBasedFacultyMonthlySummary,
   updateLectureAttendanceService,
   fetchAttendanceService,
 } = require("./attendance.service");
@@ -87,58 +85,6 @@ const facultyMonthlySummaryController = async (req, res) => {
   }
 };
 
-// Salary Based Faculty Logic
-const markFacultyAttendanceController = async (req, res) => {
-  try {
-    const attendance = await markSalaryBasedFacultyAttendance(req.body);
-
-    await createAuditLog({
-      userId: req.user.id,
-      action: "MARK_FACULTY_ATTENDANCE",
-      entity: "FACULTY_ATTENDANCE",
-      entityId: attendance.id,
-
-      newData: attendance,
-
-      description: `Faculty attendance marked for faculty ${attendance.faculty.name}`,
-    });
-
-    res.json({
-      message: "Faculty attendance marked Successfully",
-      data: attendance,
-    });
-  } catch (err) {
-    res.status(400).json({
-      message: err.message,
-      success: false,
-    });
-  }
-};
-
-const salaryBasedFacultySummaryController = async (req, res) => {
-  try {
-    const { facultyId } = req.params;
-    const { month, year } = req.query;
-
-    const summary = await getSalaryBasedFacultyMonthlySummary(
-      Number(facultyId),
-      Number(month),
-      Number(year),
-    );
-
-    res.json({
-      message: "Faculty attendance marked Successfully",
-      data: summary,
-      success: true,
-    });
-  } catch (err) {
-    res.status(400).json({
-      message: err.message,
-      success: true,
-    });
-  }
-};
-
 const updateLectureAttendanceController = async (req, res) => {
   try {
     const { attendanceId } = req.params;
@@ -185,8 +131,6 @@ const fetchAttendanceController = async (req, res) => {
 module.exports = {
   markAttendance,
   facultyMonthlySummaryController,
-  markFacultyAttendanceController,
-  salaryBasedFacultySummaryController,
   updateLectureAttendanceController,
   fetchAttendanceController,
 };

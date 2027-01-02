@@ -28,28 +28,11 @@ router.get(
 );
 
 
-router.post(
-  "/faculty/attendance/mark",
-  protect,
-  requireRole("SUPER_ADMIN", "BRANCH_ADMIN"),
-  attendanceController.markFacultyAttendanceController,
-);
-
 router.patch(
   "/update/:attendanceId",
   protect,
   requireRole("SUPER_ADMIN", "BRANCH_ADMIN"),
   attendanceController.updateLectureAttendanceController
 );
-
-router.get(
-  "/faculty/salary-summary/:facultyId",
-  protect,
-  facultyReportAccess("facultyId"),
-  attendanceController.salaryBasedFacultySummaryController
-);
-
-
-
 
 module.exports = router

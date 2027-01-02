@@ -242,12 +242,6 @@ const AllAttendance = ({
     "Edit",
   ];
 
-  const myLecturHeaders = [
-    "Date",
-    "Planned Time",
-    "Total time worked",
-    "Status",
-  ];
 
   const lecHeader = [
     "Date",
@@ -423,16 +417,12 @@ const AllAttendance = ({
                 className={`grid sticky top-0 bg-white grid-cols-[100px_180px_260px_220px_120px_140px_140px_120px] ${
                   typ === "LECTURE_BASED"
                     ? `xl:grid-cols-9`
-                    : typ === "SALARY_BASED"
-                      ? `xl:grid-cols-6`
                       : `xl:grid-cols-9`
                 } text-center border-b p-2 font-semibold`}
               >
                 {typ === "LECTURE_BASED"
                   ? myLectureHeaders.map((item, i) => <li key={i}>{item}</li>)
-                  : typ === "SALARY_BASED"
-                    ? myLecturHeaders.map((item, i) => <li key={i}>{item}</li>)
-                    : lecHeader.map((item, i) => <li key={i}>{item}</li>)}
+                  : lecHeader.map((item, i) => <li key={i}>{item}</li>)}
               </ul>
 
               {filteredLectures.length > 0 &&
@@ -448,8 +438,6 @@ const AllAttendance = ({
                       className={`grid grid-cols-[100px_180px_260px_220px_120px_140px_140px_120px] ${
                         typ === "LECTURE_BASED"
                           ? `xl:grid-cols-9`
-                          : typ === "SALARY_BASED"
-                            ? `xl:grid-cols-5`
                             : `xl:grid-cols-10`
                       } text-center border-b p-2`}
                     >
@@ -505,8 +493,6 @@ const AllAttendance = ({
                       className={`grid grid-cols-[100px_180px_260px_220px_120px_140px_140px] ${
                         typ === "LECTURE_BASED"
                           ? `xl:grid-cols-6`
-                          : typ === "SALARY_BASED"
-                            ? `xl:grid-cols-4`
                             : `xl:grid-cols-9`
                       } text-center border-b p-2`}
                     >

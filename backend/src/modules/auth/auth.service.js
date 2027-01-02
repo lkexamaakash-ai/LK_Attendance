@@ -264,54 +264,7 @@ const registerUser = async (data) => {
       salary: Number(salary),
     };
   } else {
-    if (facultyType === "SALARY_BASED") {
-      if (!shiftStart || !shiftEnd) {
-        throw new Error("Shift timings required for salary based faculty");
-      }
-      const workingMinutesPerDay = Math.floor(
-        (shiftEnd - shiftStart) / (1000 * 60),
-      );
-
-      if (workingMinutesPerDay <= 0) {
-        throw new Error("InValid shift timings");
-      }
-
-      const user = await prisma.user.create({
-        data: {
-          name,
-          phoneNumber,
-          password: hashedPassword,
-          mustChangePassword: true,
-          role,
-          branchId: null,
-          facultyType,
-          shiftStartTime: new Date(shiftStart.toISOString()),
-          shiftEndTime: new Date(shiftEnd.toISOString()),
-          salary: Number(salary),
-        },
-      });
-
-      if (branchIds.length > 0) {
-        await prisma.facultyBranch.createMany({
-          data: branchIds.map((id) => ({
-            facultyId: user.id,
-            branchId: Number(id),
-          })),
-          skipDuplicates: true,
-        });
-      }
-
-      return {
-        id: user.id,
-        name: user.name,
-        phoneNumber: user.phoneNumber,
-        role: user.role,
-        branchId: user.branchId,
-        facultyType: user.facultyType,
-        salary: user.salary,
-      };
-    } else {
-      const user = await prisma.user.create({
+    const user = await prisma.user.create({
         data: {
           name,
           phoneNumber,
@@ -342,7 +295,6 @@ const registerUser = async (data) => {
         facultyType: user.facultyType,
         lectureRate: user.lectureRate,
       };
-    }
   }
 };
 

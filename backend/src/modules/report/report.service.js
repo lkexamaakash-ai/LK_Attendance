@@ -107,22 +107,6 @@ const generateReport = async ({ branchIds = [], month, year }) => {
     })),
   );
 
-  const salaryBasedFaculties = await prisma.user.findMany({
-    where: {
-      role: "FACULTY",
-      facultyType: "SALARY_BASED",
-
-      ...(branchIds.length > 0 && {
-        facultyBranches: {
-          some: {
-            branchId: {
-              in: branchIds,
-            },
-          },
-        },
-      }),
-    },
-  });
 
   // ---------- TOTALS ----------
   const totalFacultyPenalty = lectureAttendance.reduce(
@@ -151,13 +135,9 @@ const generateReport = async ({ branchIds = [], month, year }) => {
 
   const lectureBasedFacultySalary = totalLecturePayout;
 
-  const salaryBasedFacultySalary = salaryBasedFaculties.reduce(
-    (sum, item) => sum + (item.salary || 0),
-    0,
-  );
 
   const totalSalaryPaid =
-    totalStaffSalary + salaryBasedFacultySalary + lectureBasedFacultySalary;
+    totalStaffSalary + lectureBasedFacultySalary;
 
   const allBranches = await prisma.branch.findMany({
     where:
@@ -230,23 +210,7 @@ const generateReport = async ({ branchIds = [], month, year }) => {
         0,
       );
 
-      // Salary based faculties
-      const salaryBasedFaculties = await prisma.user.findMany({
-        where: {
-          role: "FACULTY",
-          facultyType: "SALARY_BASED",
-          facultyBranches: {
-            some: {
-              branchId: branch.id,
-            },
-          },
-        },
-      });
 
-      const salaryBasedFacultySalary = salaryBasedFaculties.reduce(
-        (sum, item) => sum + (item.salary || 0),
-        0,
-      );
 
       // Lecture based payout
       const lectureBasedFacultySalary = lectures.reduce(
@@ -255,7 +219,7 @@ const generateReport = async ({ branchIds = [], month, year }) => {
       );
 
       const totalSalaryPaid =
-        totalStaffSalary + salaryBasedFacultySalary + lectureBasedFacultySalary;
+        totalStaffSalary + lectureBasedFacultySalary;
 
       return {
         branchId: branch.id,
@@ -314,7 +278,6 @@ const generateReport = async ({ branchIds = [], month, year }) => {
 
       lectureBasedFacultySalary,
 
-      salaryBasedFacultySalary,
 
       totalStaffSalary,
 

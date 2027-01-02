@@ -84,8 +84,7 @@ const createlectureSchedule = async (
 const getLectureByIdAndType = async (id, type, month, year) => {
   const start = new Date(year, month - 1, 1);
   const end = new Date(year, month, 0, 23, 59, 59);
-  if (type === "LECTURE_BASED") {
-    return await prisma.lectureSchedule.findMany({
+  return await prisma.lectureSchedule.findMany({
       where: {
         facultyId: Number(id),
       },
@@ -138,24 +137,6 @@ const getLectureByIdAndType = async (id, type, month, year) => {
         },
       },
     });
-  } else {
-    return await prisma.facultyAttendance.findMany({
-      where: {
-        facultyId: Number(id),
-        date: {
-          gte: start,
-          lte: end,
-        },
-      },
-      include: {
-        faculty: true,
-        batch: true,
-      },
-      orderBy: {
-        date: "asc", // 🔥 add this
-      },
-    });
-  }
 };
 
 const getLecture = async (id) => {

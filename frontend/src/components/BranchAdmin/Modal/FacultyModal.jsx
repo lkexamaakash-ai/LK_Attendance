@@ -38,8 +38,6 @@ const FacultyModal = ({ open, setOpen }) => {
   const [subjectId, setSubjectId] = useState({});
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
-  const [faclec, setFacLec] = useState([]);
-  const [lectList, setLectList] = useState([]);
   const [comment, setComment] = useState("");
 
   const getCurrentTime = () => {
@@ -63,7 +61,6 @@ const FacultyModal = ({ open, setOpen }) => {
   };
 
   useEffect(() => {
-    setFacLec(facultyId.lectures);
   }, [facultyId]);
 
   useEffect(() => {
@@ -148,13 +145,6 @@ const FacultyModal = ({ open, setOpen }) => {
   }, [subjectId]);
 
   const FIFTEEN_MIN = 15 * 60 * 1000;
-
-  useEffect(() => {
-    if (facultyType === "SALARY_BASED") {
-      setStartTime(facultyId.shiftStartTime);
-      setEndTime(facultyId.shiftEndTime);
-    }
-  }, [facultyType]);
 
   const [cancelled, setCancelled] = useState(false);
 
@@ -305,60 +295,14 @@ const FacultyModal = ({ open, setOpen }) => {
     }
   };
 
-  const markSalaryBasedAttendance = async () => {
-    try {
-      let tok = JSON.parse(localStorage.getItem("user")).data.token;
-      let today = new Date();
-
-      const { data } = axios.post(
-        `${mainRoute}/api/attendance/faculty/attendance/mark`,
-        {
-          facultyId: facultyId.id,
-          date: date,
-          inTime: `${today}T${actualIn}`,
-          outTime: `${today}T${actualOut}`,
-          isLeave: status,
-          lecture: lectList,
-          comment: comment,
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${tok}`,
-          },
-        },
-      );
-
-      toast.success("Attendance Marked Successfully");
-      setOpen(false);
-      setLectList([]);
-      router.refresh();
-    } catch (err) {
-      toast.error("Error in marking attendance");
-      setOpen(false);
-      router.refresh();
-    }
-  };
-
-  const handleAddLect = (v) => {
-    if (lectList.includes(v)) {
-      return;
-    }
-    setLectList([...lectList, v]);
-  };
-
-  const handleDelete = (delUser) => {
-    setLectList(lectList.filter((sel) => sel.id !== delUser.id));
-  };
-
-  return (
+        return (
     <>
       {open && (
         <div className="h-screen w-full bg-maroon-900/40 backdrop-blur-[2px] absolute top-0 left-0 flex justify-center items-center ">
           <div className="flex max-h-[88vh] w-[92%] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl xl:w-[42vw] xl:max-w-2xl">
             <div className="flex items-start justify-between border-b border-stone-100 px-6 py-4">
               <div>
-                <h1 className="text-xl font-semibold text-maroon-800">Faculty Attendance</h1>
+                <h1 className="text-xl font-semibold text-maroon-800">Extra Lecture</h1>
                 <p className="mt-0.5 text-xs text-slate-500">Record lecture status, penalty and comments.</p>
               </div>
               <span
@@ -459,59 +403,16 @@ const FacultyModal = ({ open, setOpen }) => {
                     <SelectValue placeholder={`Status`} />
                   </SelectTrigger>
                   <SelectContent>
-                    {facultyType === "LECTURE_BASED" ? (
-                      <SelectContent>
+                    <SelectContent>
                         <SelectItem value={`CONDUCTED`}>Conducted</SelectItem>
                         <SelectItem value={`CANCELLED`}>Cancelled</SelectItem>
                         <SelectItem value={`MISSED`}>Pre cancelled</SelectItem>
                       </SelectContent>
-                    ) : (
-                      <SelectContent>
-                        <SelectItem value={false}>Present</SelectItem>
-                        <SelectItem value={true}>On Leave</SelectItem>
-                      </SelectContent>
-                    )}
                   </SelectContent>
                 </Select>
               </div>
 
-              {facultyType === "SALARY_BASED" && (
-                <>
-                  <div className="">
-                    <Label>Lectures</Label>
-                    <Select onValueChange={(v) => handleAddLect(v)}>
-                      <SelectTrigger className={`w-full`}>
-                        <SelectValue placeholder={`Lectures`} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {faclec.map((item, i) => (
-                          <SelectItem key={i} value={item}>
-                            {`${item?.subject?.name}-${item?.batch?.course?.branch?.name}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex gap-2 flex-wrap">
-                      {lectList.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex flex-wrap gap-2 items-center justify-center text-sm bg-[#8a2a3e] text-white p-1 rounded "
-                        >
-                          {`${item?.subject?.name}-${item?.batch?.name}-${item?.batch?.course?.name}-${item?.batch?.course?.branch?.name}`}
-                          <div
-                            onClick={() => handleDelete(item)}
-                            className="text-black cursor-pointer"
-                          >
-                            x
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {(status === "CONDUCTED" || facultyType === "SALARY_BASED") && (
+              {status === "CONDUCTED" && (
                 <>
                   <div>
                     <Label>Planned Time</Label>
@@ -588,11 +489,7 @@ const FacultyModal = ({ open, setOpen }) => {
                   Cancel
                 </Button>
                 <Button
-                  onClick={
-                    facultyId.facultyType === "LECTURE_BASED"
-                      ? markAttendance
-                      : markSalaryBasedAttendance
-                  }
+                  onClick={markAttendance}
                   className="flex-1"
                 >
                   Save
